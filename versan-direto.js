@@ -14,22 +14,27 @@
  */
 (function () {
   const CFG = window.VERSAN_DIRETO;
-  if (!CFG || !CFG.baseUrl || !CFG.login || !CFG.senha || !CFG.dataSource) return;
+  if (!CFG || !CFG.login || !CFG.senha || !CFG.dataSource) return;
+  if (!CFG.baseUrl && !(CFG.urlSeguranca && CFG.urlIntegracao)) return;
 
-  const BASE = String(CFG.baseUrl).replace(/\/+$/, '');
+  // Endereços: cada serviço pode ter o seu (urlSeguranca / urlIntegracao). Sem eles, vale o baseUrl.
+  const semBarra = v => String(v || '').trim().replace(/\/+$/, '');
+  const BASE = semBarra(CFG.baseUrl);
   const SERVICO = '/' + String(CFG.servico || 'VerSanIntegracaoServiceV2').replace(/^\/+|\/+$/g, '');
+  const SEGURANCA = semBarra(CFG.urlSeguranca) || BASE + '/VerSanSegurancaService';
+  const INTEGRACAO = semBarra(CFG.urlIntegracao) || BASE + SERVICO;
   const PATHS = {
-    getAutenticacaoAplicacao: '/VerSanSegurancaService/SegurancaServices/getAutenticacaoAplicacao',
-    getAutenticacaoPessoa: SERVICO + '/IntegracaoServices/getAutenticacaoPessoa',
-    getFaturaEmDebito: SERVICO + '/IntegracaoServices/getFaturaEmDebito',
-    getFaturaPaga: SERVICO + '/IntegracaoServices/getFaturaPaga',
-    getHistoricoConsumo: SERVICO + '/IntegracaoServices/getHistoricoConsumo',
-    getCodigoBarras: SERVICO + '/IntegracaoServices/getCodigoBarras',
-    getCodigoPixEstatico: SERVICO + '/IntegracaoServices/getCodigoPixEstatico',
-    getSegundaVia: SERVICO + '/RelatorioServices/getSegundaVia',
-    getSegundaViaOfuscada: SERVICO + '/RelatorioServices/getSegundaViaOfuscada',
-    getVerificaEmailExistente: SERVICO + '/IntegracaoServices/getVerificaEmailExistente',
-    setEmailPessoa: SERVICO + '/IntegracaoServices/setEmailPessoa'
+    getAutenticacaoAplicacao: SEGURANCA + '/SegurancaServices/getAutenticacaoAplicacao',
+    getAutenticacaoPessoa: INTEGRACAO + '/IntegracaoServices/getAutenticacaoPessoa',
+    getFaturaEmDebito: INTEGRACAO + '/IntegracaoServices/getFaturaEmDebito',
+    getFaturaPaga: INTEGRACAO + '/IntegracaoServices/getFaturaPaga',
+    getHistoricoConsumo: INTEGRACAO + '/IntegracaoServices/getHistoricoConsumo',
+    getCodigoBarras: INTEGRACAO + '/IntegracaoServices/getCodigoBarras',
+    getCodigoPixEstatico: INTEGRACAO + '/IntegracaoServices/getCodigoPixEstatico',
+    getSegundaVia: INTEGRACAO + '/RelatorioServices/getSegundaVia',
+    getSegundaViaOfuscada: INTEGRACAO + '/RelatorioServices/getSegundaViaOfuscada',
+    getVerificaEmailExistente: INTEGRACAO + '/IntegracaoServices/getVerificaEmailExistente',
+    setEmailPessoa: INTEGRACAO + '/IntegracaoServices/setEmailPessoa'
   };
   // O VerSan exige o nome JNDI completo (ex.: java:comp/env/jdbc/DSVerSanRestore). Completa se vier só o nome.
   const DATASOURCE = /^java:/i.test(String(CFG.dataSource).trim()) ? String(CFG.dataSource).trim() : 'java:comp/env/jdbc/' + String(CFG.dataSource).trim().replace(/^\/+/, '');
@@ -64,7 +69,7 @@
 
   const tk = { valor: null, expira: 0, promessa: null };
   async function novoToken() {
-    const d = await rawPost(BASE + PATHS.getAutenticacaoAplicacao, { login: CFG.login, senha: CFG.senha, token: '', dataSource: DATASOURCE });
+    const d = await rawPost(PATHS.getAutenticacaoAplicacao, { login: CFG.login, senha: CFG.senha, token: '', dataSource: DATASOURCE });
     if (!d || typeof d.token !== 'string' || !d.token) throw new VerSanError('O VerSan não emitiu o token da aplicação.', 502);
     const validade = Number(d.tokenValidade);
     tk.valor = d.token;
@@ -78,11 +83,11 @@
   }
   async function call(metodo, params) {
     const body = Object.assign({}, params || {}, { dataSource: DATASOURCE });
-    try { return await rawPost(BASE + PATHS[metodo], body, await token(false)); }
+    try { return await rawPost(PATHS[metodo], body, await token(false)); }
     catch (e) {
       if (e.code !== 401) throw e;
       tk.valor = null;
-      return rawPost(BASE + PATHS[metodo], body, await token(true));
+      return rawPost(PATHS[metodo], body, await token(true));
     }
   }
 

@@ -9,7 +9,11 @@
  * Sem este arquivo, a página usa as APIs do servidor (/api/versan/*), como no Vercel.
  */
 window.VERSAN_DIRETO = {
-  baseUrl: ''          // endereço do VerSan da ANE (ex.: https://...versan.com.br),
+  // Endereços do VerSan. Preencha os dois abaixo quando Segurança e Integração ficarem em
+  // servidores (ou caminhos) diferentes. Se ficarem em branco, vale o baseUrl + servico.
+  urlSeguranca: '',   // ex.: 'https://appqa2.versan.com.br/VerSanSegurancaService'
+  urlIntegracao: '',  // ex.: 'https://appqa2.versan.com.br/VerSanIntegracaoServiceV2'
+  baseUrl: ''          // endereço do VerSan da ANE,
   servico: 'VerSanIntegracaoServiceV2',
   login: '',        // login do integrador da agência
   senha: '',        // senha do integrador da agência

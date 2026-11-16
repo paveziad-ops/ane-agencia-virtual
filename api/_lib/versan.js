@@ -16,6 +16,8 @@
  *  VERSAN_SECRET                 segredo para getSecret (se não houver VERSAN_DATASOURCE)
  *  VERSAN_SECRET_URL             URL completa de getSecret (opcional; padrão: BASE + rota documentada)
  *  VERSAN_TIMEOUT_MS             tempo-limite por chamada (padrão 25000)
+ *  VERSAN_URL_SEGURANCA          endereço próprio do Segurança (ex.: https://host/VerSanSegurancaService); opcional
+ *  VERSAN_URL_INTEGRACAO         endereço próprio do Integração (ex.: https://host/VerSanIntegracaoServiceV2); opcional
  */
 
 const PATHS = {
@@ -62,6 +64,15 @@ function env(name) {
 
 function baseUrl() {
   return (env('VERSAN_BASE_URL') || DEFAULT_BASE_URL).replace(/\/+$/, '');
+}
+
+/** URL completa do método: usa o endereço próprio do Segurança ou do Integração, se configurado; senão o baseUrl. */
+function urlDe(metodo) {
+  const path = PATHS[metodo];
+  const seg = env('VERSAN_URL_SEGURANCA').replace(/\/+$/, ''), integ = env('VERSAN_URL_INTEGRACAO').replace(/\/+$/, '');
+  if (seg && path.startsWith('/VerSanSegurancaService/')) return seg + path.slice('/VerSanSegurancaService'.length);
+  if (integ && path.startsWith('/VerSanIntegracaoServiceV2/')) return integ + path.slice('/VerSanIntegracaoServiceV2'.length);
+  return baseUrl() + path;
 }
 
 function timeoutMs() {
@@ -111,7 +122,7 @@ async function fetchToken() {
   const login = env('VERSAN_APPLICATION_LOGIN'), senha = env('VERSAN_APPLICATION_PASSWORD');
   if (!login || !senha) throw new VerSanError('Integração VerSan não configurada (credenciais da aplicação).', 503);
   const dataSource = await getDataSource();
-  const d = await rawPost(baseUrl() + PATHS.getAutenticacaoAplicacao, { login, senha, token: '', dataSource });
+  const d = await rawPost(urlDe('getAutenticacaoAplicacao'), { login, senha, token: '', dataSource });
   if (!d || typeof d.token !== 'string' || !d.token) throw new VerSanError('O VerSan não emitiu o token da aplicação.', 502);
   const validade = Number(d.tokenValidade);
   const segundos = Number.isFinite(validade) && validade > 0 ? validade : 240;
@@ -133,11 +144,11 @@ async function call(method, params) {
   const dataSource = await getDataSource();
   const body = Object.assign({}, params || {}, { dataSource });
   try {
-    return await rawPost(baseUrl() + path, body, await token(false));
+    return await rawPost(urlDe(method), body, await token(false));
   } catch (e) {
     if (e.code !== 401) throw e;
     cache.token = null;
-    return rawPost(baseUrl() + path, body, await token(true));
+    return rawPost(urlDe(method), body, await token(true));
   }
 }
 
