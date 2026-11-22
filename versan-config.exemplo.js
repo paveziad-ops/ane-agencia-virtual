@@ -11,8 +11,8 @@
 window.VERSAN_DIRETO = {
   // Endereços do VerSan. Preencha os dois abaixo quando Segurança e Integração ficarem em
   // servidores (ou caminhos) diferentes. Se ficarem em branco, vale o baseUrl + servico.
-  urlSeguranca: '',   // ex.: 'https://appqa2.versan.com.br/VerSanSegurancaService'
-  urlIntegracao: '',  // ex.: 'https://appqa2.versan.com.br/VerSanIntegracaoServiceV2'
+  urlSeguranca: '',   // endereço do serviço de Segurança da ANE (…/VerSanSegurancaService)
+  urlIntegracao: '',  // endereço do serviço de Integração da ANE (…/VerSanIntegracaoServiceV2)
   baseUrl: ''          // endereço do VerSan da ANE,
   servico: 'VerSanIntegracaoServiceV2',
   login: '',        // login do integrador da agência

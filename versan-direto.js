@@ -34,7 +34,10 @@
     getSegundaVia: INTEGRACAO + '/RelatorioServices/getSegundaVia',
     getSegundaViaOfuscada: INTEGRACAO + '/RelatorioServices/getSegundaViaOfuscada',
     getVerificaEmailExistente: INTEGRACAO + '/IntegracaoServices/getVerificaEmailExistente',
-    setEmailPessoa: INTEGRACAO + '/IntegracaoServices/setEmailPessoa'
+    setEmailPessoa: INTEGRACAO + '/IntegracaoServices/setEmailPessoa',
+    // 22/11/2026 · itens do edital (Módulo web e Totem): a regra fica no VerSan, a Integração só repassa
+    getRepasseAgencia: INTEGRACAO + '/IntegracaoServices/getRepasseAgencia',
+    getDeclaracaoQuitacaoAnualAgencia: INTEGRACAO + '/IntegracaoServices/getDeclaracaoQuitacaoAnualAgencia'
   };
   // O VerSan exige o nome JNDI completo (ex.: java:comp/env/jdbc/DSVerSanRestore). Completa se vier só o nome.
   const DATASOURCE = /^java:/i.test(String(CFG.dataSource).trim()) ? String(CFG.dataSource).trim() : 'java:comp/env/jdbc/' + String(CFG.dataSource).trim().replace(/^\/+/, '');
@@ -173,6 +176,23 @@
     const n = Number(v), atual = new Date().getFullYear();
     if (!Number.isInteger(n) || n < 2000 || n > atual + 1) throw new VerSanError('Ano inválido.', 400);
     return n;
+  }
+
+  /* ------------------------------ itens do edital: repasse ao VerSan ------------------------------ */
+
+  const repasse = (metodo, parametros) => call('getRepasseAgencia', { metodo, parametros: parametros || {} });
+  let unidadesCache = null;
+  async function unidades() {
+    if (!unidadesCache) {
+      const d = await repasse('getUnidadeSimulacao');
+      unidadesCache = (Array.isArray(d) ? d : []).filter(u => u && Number(u.id) > 0);
+    }
+    return unidadesCache;
+  }
+  async function idUnidadePadrao() {
+    const lista = await unidades();
+    if (!lista.length) throw new VerSanError('O VerSan não informou a unidade de atendimento.', 502);
+    return Number(lista[0].id);
   }
 
   /* ------------------------------ respostas no formato das APIs ------------------------------ */
@@ -463,6 +483,60 @@
         gravarSessao(s);
         return json(200, Object.assign({ ok: true }, publico(s)));
       }
+      case 'declaracao': {
+        const i = imovelAtual(s), ano = anoValido(b.ano);
+        const d = await call('getDeclaracaoQuitacaoAnualAgencia', {
+          idLigacao: Number(i.l || i.c), ano, idUnidadeOperacional: await idUnidadePadrao(),
+          solicitante: { nome: s.n || 'Agência Virtual', email: s.em || '', telefone: '' }
+        });
+        if (!d || Number(d.codigo) !== 200 || typeof d.pdfBase64 !== 'string') {
+          return json(422, { mensagem: (d && typeof d.mensagem === 'string' && d.mensagem.length < 400 && d.mensagem) || 'Não foi possível emitir a declaração deste ano.' });
+        }
+        return json(200, { cdc: s.sel, ano, pdfBase64: d.pdfBase64.replace(/\s+/g, ''), nomeArquivo: d.nomeArquivo || ('quitacao_' + s.sel + '_' + ano + '.pdf'), protocolo: d.protocolo || null, aviso: d.aviso || '' });
+      }
+      case 'parcelamentoDados': {
+        const i = imovelAtual(s), idLigacao = Number(i.l || i.c), idUnidadeOperacional = await idUnidadePadrao();
+        const [faturas, encargos, leis, juros, reincidencia, tipos] = await Promise.all([
+          repasse('getFaturaParcelamento', { idLigacao, idUnidadeOperacional }),
+          repasse('getEncargosAtrasos', { idOrigemEncargosAtrasos: 2 }),
+          repasse('getLeisParcelamento', { idUnidade: idUnidadeOperacional }).catch(() => []),
+          repasse('getJurosFinanciamento', { idUnidadeOperacional }).catch(() => []),
+          repasse('getReincidenciaParcelamento', { idLigacao }).catch(() => null),
+          repasse('getTipoParcelamento', {}).catch(() => [])
+        ]);
+        return json(200, { cdc: s.sel, idUnidadeOperacional, faturas, encargos, leis, juros, reincidencia, tipos });
+      }
+      case 'parcelamentoFaixa': {
+        imovelAtual(s);
+        const valor = num(b.valor);
+        if (!(valor > 0)) return json(400, { mensagem: 'Valor inválido.' });
+        const d = await repasse('getParcelas', { valor, idOrigemParcelamento: 2, idUnidadeOperacional: await idUnidadePadrao(), idLeiParcelamento: Number(b.idLeiParcelamento) || null });
+        return json(200, d || {});
+      }
+      default: return json(400, { mensagem: 'Ação inválida.' });
+    }
+  }
+
+  async function servicosEdital(b) {
+    const acao = String(b.acao || '');
+    switch (acao) {
+      case 'qualidade': return json(200, await repasse('getQualidadeAguaPublico'));
+      case 'unidades': return json(200, { unidades: await unidades() });
+      case 'decretos': {
+        const idUnidadeOperacional = Number(b.idUnidadeOperacional) || await idUnidadePadrao();
+        const [decretos, categorias] = await Promise.all([
+          repasse('getAllDecretoTarifario', { idUnidadeOperacional }),
+          repasse('getCategoria', { idUnidadeOperacional }).catch(() => [])
+        ]);
+        return json(200, { idUnidadeOperacional, decretos: Array.isArray(decretos) ? decretos : [], categorias: Array.isArray(categorias) ? categorias : [] });
+      }
+      case 'faixas': {
+        const idUnidadeOperacional = Number(b.idUnidadeOperacional) || await idUnidadePadrao();
+        const idTarifa = Number(b.idTarifa);
+        if (!Number.isSafeInteger(idTarifa) || idTarifa <= 0) return json(400, { mensagem: 'Decreto inválido.' });
+        const arvore = await repasse('getDecretoTarifario', { idUnidadeOperacional, idTarifa, idUsuarioAprovacao: b.idUsuarioAprovacao });
+        return json(200, { arvore: Array.isArray(arvore) ? arvore : [] });
+      }
       default: return json(400, { mensagem: 'Ação inválida.' });
     }
   }
@@ -479,7 +553,8 @@
     '/api/versan/segunda-via-publica': segundaViaPublica,
     '/api/versan/pix-rapido': pixRapido,
     '/api/versan/conferencia-fatura': conferencia,
-    '/api/versan/enviar-fatura-email': enviarEmail
+    '/api/versan/enviar-fatura-email': enviarEmail,
+    '/api/versan/servicos-edital': servicosEdital
   };
 
   window.fetch = async function (entrada, opcoes) {
