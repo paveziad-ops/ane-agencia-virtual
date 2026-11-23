@@ -37,7 +37,10 @@
     setEmailPessoa: INTEGRACAO + '/IntegracaoServices/setEmailPessoa',
     // 22/11/2026 · itens do edital (Módulo web e Totem): a regra fica no VerSan, a Integração só repassa
     getRepasseAgencia: INTEGRACAO + '/IntegracaoServices/getRepasseAgencia',
-    getDeclaracaoQuitacaoAnualAgencia: INTEGRACAO + '/IntegracaoServices/getDeclaracaoQuitacaoAnualAgencia'
+    getDeclaracaoQuitacaoAnualAgencia: INTEGRACAO + '/IntegracaoServices/getDeclaracaoQuitacaoAnualAgencia',
+    // 22/11/2026 · item 227: pedido de serviço pela Agência (serviços liberados em Produto › Agência Virtual)
+    getServicos: INTEGRACAO + '/IntegracaoServices/getServicos',
+    setServico: INTEGRACAO + '/IntegracaoServices/setServico'
   };
   // O VerSan exige o nome JNDI completo (ex.: java:comp/env/jdbc/DSVerSanRestore). Completa se vier só o nome.
   const DATASOURCE = /^java:/i.test(String(CFG.dataSource).trim()) ? String(CFG.dataSource).trim() : 'java:comp/env/jdbc/' + String(CFG.dataSource).trim().replace(/^\/+/, '');
@@ -506,6 +509,39 @@
         ]);
         return json(200, { cdc: s.sel, idUnidadeOperacional, faturas, encargos, leis, juros, reincidencia, tipos });
       }
+      // 22/11/2026 · itens 228 (certidão de débitos) e 233 (serviços do dia) do imóvel selecionado
+      case 'certidao': {
+        const i = imovelAtual(s);
+        const d = await repasse('getCertidaoDebitosAgencia', { idLigacao: Number(i.l || i.c), origem: 'web' });
+        if (!d || Number(d.codigo) !== 200) return json(422, { mensagem: (d && d.mensagem) || 'Não foi possível emitir a certidão agora.' });
+        return json(200, d);
+      }
+      case 'servicosDisponiveis': {
+        imovelAtual(s);
+        const d = await call('getServicos', {});
+        const lista = (Array.isArray(d) ? d : []).map(x => ({ id: x.id, servico: String(x.produto || '').trim(), valor: Number(x.valor) || 0 })).filter(x => x.id > 0 && x.servico);
+        return json(200, { servicos: lista });
+      }
+      case 'solicitarServico': {
+        const i = imovelAtual(s);
+        const idProduto = Number(b.idProduto);
+        if (!Number.isSafeInteger(idProduto) || idProduto <= 0) return json(400, { mensagem: 'Escolha o serviço.' });
+        const observacao = String(b.observacao || '').trim().slice(0, 500);
+        if (observacao.length < 5) return json(400, { mensagem: 'Descreva o pedido em poucas palavras.' });
+        const telefone = String(b.telefone || '').replace(/[^\d() +-]/g, '').slice(0, 20);
+        const d = await call('setServico', {
+          idLigacao: Number(i.l || i.c), idProduto, origem: 12, idUnidadeOperacional: await idUnidadePadrao(), validarAgencia: true, observacao,
+          solicitante: { nome: s.n || 'Agência Virtual', email: s.em || '', telefone }
+        });
+        if (!d || !(Number(d.codigo) > 0) || Number(d.codigo) === 422) return json(422, { mensagem: (d && d.mensagem) || 'Não foi possível registrar o pedido agora.' });
+        return json(200, { protocolo: Number(d.codigo), mensagem: 'Pedido registrado.' });
+      }
+      case 'servicosDia': {
+        const i = imovelAtual(s);
+        const d = await repasse('getServicosDiaAgencia', { idLigacao: Number(i.l || i.c) });
+        if (!d || Number(d.codigo) !== 200) return json(422, { mensagem: (d && d.mensagem) || 'Não foi possível consultar os serviços agora.' });
+        return json(200, { cdc: s.sel, hoje: d.hoje || [], abertos: d.abertos || [] });
+      }
       case 'parcelamentoFaixa': {
         imovelAtual(s);
         const valor = num(b.valor);
@@ -521,6 +557,23 @@
     const acao = String(b.acao || '');
     switch (acao) {
       case 'qualidade': return json(200, await repasse('getQualidadeAguaPublico'));
+      // 22/11/2026 · itens 235 (certidão no totem, pelo CDC), 229 (autenticar documento) e 230/236 (tópicos)
+      case 'certidao': {
+        const d = await repasse('getCertidaoDebitosAgencia', { idLigacao: cdcValido(b.cdc), origem: b.totem ? 'totem' : 'web' });
+        if (!d || Number(d.codigo) !== 200) return json(422, { mensagem: (d && d.mensagem) || 'Não foi possível emitir a certidão agora.' });
+        return json(200, d);
+      }
+      case 'autenticar': {
+        const codigo = String(b.codigo || '').toUpperCase().replace(/[^A-Z0-9]/g, '');
+        if (codigo.length !== 12) return json(400, { mensagem: 'O código tem 12 letras e números (ex.: ABCD-EFGH-2345).' });
+        const d = await repasse('getAutenticarDocumentoAgencia', { codigo });
+        if (!d || Number(d.codigo) !== 200) return json(422, { mensagem: (d && d.mensagem) || 'Não foi possível conferir o documento agora.' });
+        return json(200, d);
+      }
+      case 'topicos': {
+        const d = await repasse('getTopicosAgencia');
+        return json(200, { topicos: (d && Array.isArray(d.topicos)) ? d.topicos : [] });
+      }
       case 'unidades': return json(200, { unidades: await unidades() });
       case 'decretos': {
         const idUnidadeOperacional = Number(b.idUnidadeOperacional) || await idUnidadePadrao();

@@ -90,3 +90,16 @@ body.modo-totem .ed-tabela { font-size: 16px; }
   .ed-topo-acoes { display: none; }
   .ed-bloco { break-inside: avoid; border-color: #ccc; }
 }
+
+/* 22/11/2026 · certidão, autenticação, tópicos e serviços do dia (bridge-edital-2.js) */
+.ed-topico { border-bottom: 1px solid #eef3f8; }
+.ed-topico-p { width: 100%; display: flex; justify-content: space-between; align-items: center; gap: 12px; padding: 14px 2px; border: 0; background: none; font: inherit; font-size: 15px; font-weight: 700; color: var(--text); text-align: left; cursor: pointer; }
+.ed-topico-p span { font-size: 20px; color: #287999; }
+.ed-topico-r { padding: 0 2px 16px; color: var(--muted); font-size: 14px; line-height: 1.55; }
+.ed-doc h3 { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
+@media print {
+  body.ed-aberto > *:not(#ed-painel) { display: none !important; }
+  .ed-topo, .ed-acoes, .ed-intro { display: none !important; }
+  .ed-painel { position: static; overflow: visible; }
+  .ed-doc { border: 0; }
+}
