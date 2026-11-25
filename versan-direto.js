@@ -145,10 +145,7 @@
       idFatura: Number(x.idFatura), valor: num(x.valor), dataVencimento: x.dataVencimento || '',
       dataPagamento: x.dataPagamento || '', dataEmissao: x.dataEmissao || '',
       referencia: refDeData(x.dataEmissao || x.dataLeitura), situacaoCobranca: x.situacaoFatura || 'PAGO',
-      volumeFaturado: num(x.volumeFaturado), volumeMedido: num(x.volumeMedido),
-      // 25/11/2026 · item 225: de onde veio o pagamento
-      arrecadador: String(x.arrecadador || '').trim(), servicoArrecadacao: String(x.servicoArrecadacao || '').trim(),
-      formaArrecadacao: x.formaArrecadacao == null ? null : Number(x.formaArrecadacao)
+      volumeFaturado: num(x.volumeFaturado), volumeMedido: num(x.volumeMedido)
     }));
   }
   function normalizaConsumo(lista) {
