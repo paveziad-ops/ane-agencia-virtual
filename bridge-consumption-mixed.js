@@ -82,6 +82,36 @@
     return complete?.trim()||fallback;
   }
 
+  /* 25/11/2026 · item 223: as leituras do hidrômetro de cada mês (data, anterior, atual), que já vêm em getHistoricoConsumo */
+  function readingsFor(data,yr){
+    const entries=Array.isArray(data?.meses)?data.meses:[];
+    const seen=new Set(),out=[];
+    for(const x of entries){
+      const ref=monthOf(x.referencia);
+      if(!ref||ref.year!==yr)continue;
+      const r={month:ref.month,date:String(x.dataLeitura||'').trim(),prev:numberOrNull(x.leituraAnterior),
+        curr:numberOrNull(x.leituraAtual),measured:numberOrNull(x.volumeMedido),billed:numberOrNull(x.volumeFaturado)};
+      const key=[r.month,r.date,r.prev,r.curr,r.measured,r.billed].join('|');
+      if(seen.has(key))continue;
+      seen.add(key);out.push(r);
+    }
+    const d=t=>{const m=/^(\d{2})\/(\d{2})\/(\d{4})/.exec(t);return m?m[3]+m[2]+m[1]:'';};
+    return out.sort((a,b)=>b.month-a.month||d(b.date).localeCompare(d(a.date)));
+  }
+  function readingsTable(list){
+    if(!list.length)return '';
+    const cell=v=>v===null?'—':show(v);
+    const perMonth={};list.forEach(r=>{perMonth[r.month]=(perMonth[r.month]||0)+1;});
+    const rows=list.map(r=>'<tr><td><b>'+months[r.month-1]+'</b>'+(perMonth[r.month]>1?' <small class="mixed-read-tag">mais de uma leitura</small>':'')+'</td>'+
+      '<td>'+esc(r.date||'—')+'</td><td class="num">'+cell(r.prev)+'</td><td class="num">'+cell(r.curr)+'</td>'+
+      '<td class="num">'+cell(r.measured)+'</td><td class="num"><b>'+cell(r.billed)+'</b></td></tr>').join('');
+    return '<div class="mixed-reads"><h3>Leituras do hidrômetro</h3>'+
+      '<p>Leitura anterior e atual de cada mês. O consumo medido é a diferença entre elas; o faturado é o que foi cobrado.</p>'+
+      '<div class="mixed-reads-scroll"><table class="mixed-reads-table"><thead><tr><th>Mês</th><th>Data da leitura</th>'+
+      '<th class="num">Leitura anterior</th><th class="num">Leitura atual</th><th class="num">Medido (m³)</th><th class="num">Faturado (m³)</th></tr></thead>'+
+      '<tbody>'+rows+'</tbody></table></div></div>';
+  }
+
   function avg(rows,field){
     const nums=rows.map(x=>x[field]).filter(x=>x!==null);
     return nums.length?show(nums.reduce((a,b)=>a+b,0)/nums.length)+' m³':'—';
@@ -198,10 +228,10 @@
       if(!rows.length){
         content='<div class="mixed-chart-loading">Nenhum histórico disponível para '+yr+'.</div>';
       }else{
-        content=graph(rows)+summary(rows);
+        content=graph(rows)+summary(rows)+readingsTable(readingsFor(result.data,yr));
         if(!rows.some(x=>x.measured!==null))
           content+='<p class="mixed-chart-note">O VerSan não retornou volumes medidos para esse exercício.</p>';
-        if(repeated)content+='<p class="mixed-chart-note">Foram encontrados registros repetidos para uma mesma competência. Os valores devem ser conferidos com o VerSan.</p>';
+        if(repeated)content+='<p class="mixed-chart-note">Em algum mês houve mais de uma leitura ou fatura (por exemplo, uma nova leitura depois da crítica). O gráfico mostra uma por mês; a tabela de leituras mostra todas.</p>';
       }
     }
     return '<section class="module consumption-mixed">'+
@@ -222,7 +252,7 @@
     const identity='<div class="docs-real-identity" aria-label="Identificação do consumidor e do imóvel">'+
       '<div><span>CONSUMIDOR</span><strong>'+esc(name)+'</strong></div>'+
       '<div><span>MATRÍCULA</span><strong>CDC '+cdc+'</strong></div>'+
-      '<div><span>INDICADORES EXIBIDOS</span><strong>Volume faturado e medido (m³)</strong></div></div>';
+      '<div><span>INDICADORES EXIBIDOS</span><strong>Leituras e volumes (m³)</strong></div></div>';
     let html=layout('Histórico de consumo','Acompanhe seu consumo ao longo dos meses.',chartContent());
     html=html.replace('ÁREA DO CONSUMIDOR · DEMONSTRAÇÃO','ÁREA DO CONSUMIDOR');
     html=html.replace(/<div class="banner-demo" style="margin-bottom:18px">Você está explorando uma [\s\S]*?<\/div>/,identity);
