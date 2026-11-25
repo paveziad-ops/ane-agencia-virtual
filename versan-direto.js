@@ -429,6 +429,7 @@
         return json(401, { mensagem: (auth && typeof auth.mensagem === 'string' && auth.mensagem) || 'CPF/CNPJ ou senha não conferem.', codigo: auth && auth.codigo });
       }
       const s = sessaoDe(auth);
+      s.d = onlyDigits(numeroDocumento); // item 222: os dados cadastrais conferem o documento de quem entrou
       if (!s.im.length) return json(403, { mensagem: 'Nenhum imóvel vinculado a esta conta.' });
       gravarSessao(s);
       return json(200, publico(s));
@@ -446,6 +447,15 @@
         if (!s.im.some(i => i.c === cdc)) return json(403, { mensagem: 'Este CDC não pertence à sua conta.' });
         s.sel = cdc; gravarSessao(s);
         return json(200, publico(s));
+      }
+      case 'dados': { // 25/11/2026 · item 222: dados cadastrais do imóvel selecionado
+        if (!s.d) return json(401, { mensagem: 'Entre novamente para ver os dados cadastrais.' });
+        const i = imovelAtual(s);
+        const d = await repasse('getDadosCadastraisAgencia', { idLigacao: Number(i.l || i.c), numeroDocumento: s.d });
+        if (!d || (typeof d.codigo === 'number' && d.codigo !== 200)) {
+          return json(d && d.codigo === 403 ? 403 : 502, { mensagem: (d && typeof d.mensagem === 'string' && d.mensagem.length < 200 && d.mensagem) || 'Não foi possível ler os dados cadastrais agora.' });
+        }
+        return json(200, d);
       }
       case 'debitos': { const f = await debitos(imovelAtual(s)); return json(200, { cdc: s.sel, total: f.length, faturas: f }); }
       case 'pagas': { const f = await pagas(imovelAtual(s), anoValido(b.ano)); return json(200, { cdc: s.sel, total: f.length, faturas: f }); }

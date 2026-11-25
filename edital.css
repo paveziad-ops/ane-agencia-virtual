@@ -115,3 +115,18 @@ body.modo-totem .ed-link-totem { display: none; }
 body.modo-totem.ed-totem-fora .ed-totem-voltar { display: inline-flex; }
 body.modo-totem .bottom-nav { display: none; }
 .ed-seta-volta { display: inline-flex; transform: rotate(180deg); }
+
+/* 25/11/2026 · item 222 · dados cadastrais no bloco do nome (menu lateral da área logada) */
+.side .user-brief .ed-dc{margin-top:12px;display:grid;gap:8px}
+.ed-dc-resumo{display:grid;gap:7px}
+.ed-dc-l{display:grid;gap:2px}
+.side .user-brief .ed-dc-l span{margin:0;font-size:9.5px;letter-spacing:.06em;text-transform:uppercase;color:var(--muted)}
+.side .user-brief .ed-dc-l b{display:block;font-size:11.5px;font-weight:700;color:var(--text);word-break:break-word;line-height:1.35}
+.ed-dc-todos summary{cursor:pointer;font-size:11px;font-weight:800;color:var(--blue);padding:4px 0;list-style-position:inside}
+.ed-dc-todos[open] summary{margin-bottom:6px}
+.ed-dc-g{display:grid;gap:6px;padding:9px 0;border-top:1px dashed var(--stroke)}
+.ed-dc-g em{font-style:normal;font-size:10px;font-weight:800;color:#287999;text-transform:uppercase;letter-spacing:.08em}
+.side .user-brief .ed-dc-msg{font-size:11px;color:var(--muted);line-height:1.45}
+.ed-dc-de-novo{background:none;border:0;padding:0;color:var(--blue);font-weight:800;font-size:11px;cursor:pointer;text-decoration:underline}
+.side .user-brief .ed-dc-de-novo{display:inline;width:auto;margin:0;padding:0;background:none;font-size:11px;color:var(--blue)}
+.side:has(.ed-dc-todos[open]){position:static}
