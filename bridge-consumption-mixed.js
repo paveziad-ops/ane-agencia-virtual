@@ -82,31 +82,27 @@
     return complete?.trim()||fallback;
   }
 
-  /* 25/11/2026 · item 223: as leituras do hidrômetro de cada mês (data, anterior, atual), que já vêm em getHistoricoConsumo */
+  /* 25/11/2026 · item 223: as leituras do hidrômetro de cada mês (data, anterior, atual), que já vêm em getHistoricoConsumo.
+     Uma linha por mês (a mesma do gráfico), sem análise: só as leituras e os volumes. */
   function readingsFor(data,yr){
     const entries=Array.isArray(data?.meses)?data.meses:[];
-    const seen=new Set(),out=[];
+    const map=new Map();
     for(const x of entries){
       const ref=monthOf(x.referencia);
-      if(!ref||ref.year!==yr)continue;
-      const r={month:ref.month,date:String(x.dataLeitura||'').trim(),prev:numberOrNull(x.leituraAnterior),
-        curr:numberOrNull(x.leituraAtual),measured:numberOrNull(x.volumeMedido),billed:numberOrNull(x.volumeFaturado)};
-      const key=[r.month,r.date,r.prev,r.curr,r.measured,r.billed].join('|');
-      if(seen.has(key))continue;
-      seen.add(key);out.push(r);
+      if(!ref||ref.year!==yr||map.has(ref.month))continue;
+      map.set(ref.month,{month:ref.month,date:String(x.dataLeitura||'').trim(),prev:numberOrNull(x.leituraAnterior),
+        curr:numberOrNull(x.leituraAtual),measured:numberOrNull(x.volumeMedido),billed:numberOrNull(x.volumeFaturado)});
     }
-    const d=t=>{const m=/^(\d{2})\/(\d{2})\/(\d{4})/.exec(t);return m?m[3]+m[2]+m[1]:'';};
-    return out.sort((a,b)=>b.month-a.month||d(b.date).localeCompare(d(a.date)));
+    return [...map.values()].sort((a,b)=>b.month-a.month);
   }
   function readingsTable(list){
     if(!list.length)return '';
     const cell=v=>v===null?'—':show(v);
-    const perMonth={};list.forEach(r=>{perMonth[r.month]=(perMonth[r.month]||0)+1;});
-    const rows=list.map(r=>'<tr><td><b>'+months[r.month-1]+'</b>'+(perMonth[r.month]>1?' <small class="mixed-read-tag">mais de uma leitura</small>':'')+'</td>'+
+    const rows=list.map(r=>'<tr><td><b>'+months[r.month-1]+'</b></td>'+
       '<td>'+esc(r.date||'—')+'</td><td class="num">'+cell(r.prev)+'</td><td class="num">'+cell(r.curr)+'</td>'+
       '<td class="num">'+cell(r.measured)+'</td><td class="num"><b>'+cell(r.billed)+'</b></td></tr>').join('');
     return '<div class="mixed-reads"><h3>Leituras do hidrômetro</h3>'+
-      '<p>Leitura anterior e atual de cada mês. O consumo medido é a diferença entre elas; o faturado é o que foi cobrado.</p>'+
+      '<p>O <b>medido</b> é a diferença entre a leitura atual e a anterior. O <b>faturado</b> é o volume cobrado na conta.</p>'+
       '<div class="mixed-reads-scroll"><table class="mixed-reads-table"><thead><tr><th>Mês</th><th>Data da leitura</th>'+
       '<th class="num">Leitura anterior</th><th class="num">Leitura atual</th><th class="num">Medido (m³)</th><th class="num">Faturado (m³)</th></tr></thead>'+
       '<tbody>'+rows+'</tbody></table></div></div>';
@@ -158,7 +154,7 @@
       p.push('<text class="mixed-chart-x" text-anchor="middle" x="'+item.cx.toFixed(2)+
         '" y="299">'+months[item.month-1]+'</text>');
     }
-    // Do not join points across months without a measured value.
+    // 25/11/2026 · a linha liga os meses que têm volume medido, mesmo com mês sem registro no meio (é um gráfico de linha).
     let segment=[];
     const flush=()=>{
       if(segment.length>=2){
@@ -174,9 +170,7 @@
       segment=[];
     };
     for(const item of coords){
-      if(item.my===null){flush();continue;}
-      // A gap in the monthly series is not an observed measurement.
-      if(segment.length&&item.month!==segment[segment.length-1].month+1)flush();
+      if(item.my===null)continue;
       segment.push(item);
     }
     flush();
@@ -231,7 +225,7 @@
         content=graph(rows)+summary(rows)+readingsTable(readingsFor(result.data,yr));
         if(!rows.some(x=>x.measured!==null))
           content+='<p class="mixed-chart-note">O VerSan não retornou volumes medidos para esse exercício.</p>';
-        if(repeated)content+='<p class="mixed-chart-note">Em algum mês houve mais de uma leitura ou fatura (por exemplo, uma nova leitura depois da crítica). O gráfico mostra uma por mês; a tabela de leituras mostra todas.</p>';
+        if(repeated)content+='<p class="mixed-chart-note">Foram encontrados registros repetidos para uma mesma competência. Os valores devem ser conferidos com o VerSan.</p>';
       }
     }
     return '<section class="module consumption-mixed">'+
