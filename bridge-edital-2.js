@@ -178,32 +178,63 @@
   // Só os serviços liberados no VerSan para a Agência (Produto › Configuração do serviço › Agência Virtual). Abre a OS com origem
   // "Agência Virtual" e devolve o protocolo; o andamento aparece em Serviços do dia.
 
-  const ps = { busy: false, erro: '', lista: null, sel: '', obs: '', tel: '', ok: null };
+  const ps = { busy: false, erro: '', lista: null, sel: '', obs: '', tel: '', ok: null, filtro: null, titulo: '' };
+  // 25/11/2026 · item 227: os cartões de Solicitar serviços abrem o pedido real, só com os serviços daquele assunto
+  const visiveis = () => (ps.lista || []).filter(x => !ps.filtro || ps.filtro.test(x.servico));
   function telaPedido() {
     let html = '<p class="ed-intro">Escolha o serviço e descreva o pedido. Ele entra direto no VerSan, para o imóvel selecionado (CDC <b>' + e(String((typeof state !== 'undefined' && state.current) || '')) + '</b>), e você recebe o número do protocolo.</p>';
     if (ps.ok) {
       html += '<div class="ed-ok"><b>Pedido registrado. Protocolo nº ' + e(ps.ok) + '.</b><br><span class="mini">Acompanhe em Serviços do dia.</span>' +
         '<div class="ed-acoes"><button type="button" class="btn primary" onclick="editalServicosDia()">Ver serviços do dia</button><button type="button" class="btn outline" onclick="editalPedidoNovo()">Fazer outro pedido</button></div></div>';
     } else if (!ps.lista) html += carregando('Buscando os serviços...');
-    else if (!ps.lista.length) html += '<div class="ed-vazio">Nenhum serviço liberado para pedido pela Agência Virtual. Procure o atendimento.</div>';
+    else if (!visiveis().length) html += '<div class="ed-vazio">' + (ps.filtro ? 'Este pedido ainda não pode ser feito pela Agência Virtual.' : 'Nenhum serviço liberado para pedido pela Agência Virtual.') +
+      ' Procure o atendimento: <b>0800 400 1030</b> ou a loja.</div>';
     else {
-      html += '<section class="ed-bloco"><div class="field"><label for="ed-ps-srv">Serviço</label><select id="ed-ps-srv" class="select ed-grande"><option value="">Escolha…</option>' +
-        ps.lista.map(x => '<option value="' + Number(x.id) + '"' + (String(x.id) === String(ps.sel) ? ' selected' : '') + '>' + e(x.servico) + (x.valor > 0 ? ' · ' + brl(x.valor) : '') + '</option>').join('') + '</select></div>' +
-        '<div class="field" style="margin-top:14px"><label for="ed-ps-obs">Descreva o pedido</label><textarea id="ed-ps-obs" class="input" rows="4" maxlength="500" placeholder="Ex.: vazamento no cavalete desde ontem">' + e(ps.obs) + '</textarea></div>' +
+      html += '<section class="ed-bloco ed-compacto"><div class="field"><label for="ed-ps-srv">Serviço</label><select id="ed-ps-srv" class="select"><option value="">Escolha…</option>' +
+        visiveis().map(x => '<option value="' + Number(x.id) + '"' + (String(x.id) === String(ps.sel) ? ' selected' : '') + '>' + e(x.servico) + (x.valor > 0 ? ' · ' + brl(x.valor) : '') + '</option>').join('') + '</select></div>' +
+        '<div class="field" style="margin-top:14px"><label for="ed-ps-obs">Descreva o pedido</label><textarea id="ed-ps-obs" class="input" rows="3" maxlength="500" placeholder="Ex.: vazamento no cavalete desde ontem">' + e(ps.obs) + '</textarea></div>' +
         '<div class="field" style="margin-top:14px"><label for="ed-ps-tel">Telefone para contato (opcional)</label><input id="ed-ps-tel" class="input" inputmode="tel" maxlength="20" value="' + e(ps.tel) + '"></div>' +
         '<p class="ed-nota">Serviços com valor são cobrados na conta, conforme a tabela do VerSan.</p>' +
-        '<div style="margin-top:18px">' + (ps.busy ? carregando('Registrando o pedido...') : '<button type="button" class="btn primary full" onclick="editalPedidoEnviar()">Enviar pedido</button>') + '</div>' +
+        '<div style="margin-top:18px">' + (ps.busy ? carregando('Registrando o pedido...') : '<button type="button" class="btn primary" onclick="editalPedidoEnviar()">Enviar pedido</button>') + '</div>' +
         (ps.erro ? falha(ps.erro) : '') + '</section>';
     }
     if (ps.erro && !ps.lista) html += falha(ps.erro);
-    painel('SERVIÇOS', 'Pedir um serviço', html);
+    painel('SERVIÇOS', ps.titulo || 'Pedir um serviço', html);
   }
-  window.editalPedido = async function () {
+  window.editalPedido = async function (filtro, titulo) {
     if (!logado()) { if (typeof startLogin === 'function') startLogin(); return; }
-    st.tela = 'pedido'; ps.ok = null; ps.erro = ''; telaPedido();
+    st.tela = 'pedido'; ps.ok = null; ps.erro = ''; ps.filtro = filtro instanceof RegExp ? filtro : null; ps.titulo = titulo || ''; ps.sel = ''; telaPedido();
     if (!ps.lista) { try { const d = await apiCliente('servicosDisponiveis'); ps.lista = d.servicos || []; } catch (err) { ps.erro = err.message || 'Não foi possível buscar os serviços.'; } }
+    const v = visiveis(); if (v.length === 1) ps.sel = String(v[0].id);
     if (st.tela === 'pedido') telaPedido();
   };
+  // Cartões da página Solicitar serviços: os de campo viram pedido real; os que pedem documento ou cobrança orientam o atendimento.
+  const CARTOES = {
+    'Vazamento': [/vazamento/i, 'Vazamento'],
+    'Falta de água': [/falta de [áa]gua|sem [áa]gua|abastecimento/i, 'Falta de água'],
+    'Religação': [/religa/i, 'Religação']
+  };
+  const BALCAO = ['Nova ligação', 'Troca de titularidade', 'Encerramento contratual', 'Negociação de débitos'];
+  // "Outros serviços" no grupo de abastecimento: abre a lista completa liberada no VerSan
+  try {
+    if (typeof services !== 'undefined' && Array.isArray(services)) {
+      const g = services.find(x => x && /Abastecimento/i.test(x.group || ''));
+      if (g && Array.isArray(g.items) && !g.items.some(i => i[0] === 'Outros serviços')) g.items.push(['Outros serviços', 'Verificação de consumo, esgoto, hidrômetro…', 'wrench']);
+    }
+  } catch (err) { /* catálogo fixo indisponível */ }
+  if (typeof serviceOpen === 'function') {
+    const velhoServico = serviceOpen;
+    serviceOpen = function (nome) {
+      if (CARTOES[nome]) { window.editalPedido(CARTOES[nome][0], CARTOES[nome][1]); return; }
+      if (nome === 'Outros serviços') { window.editalPedido(null, 'Pedir um serviço'); return; }
+      if (BALCAO.indexOf(nome) >= 0 && typeof showModal === 'function') {
+        showModal(nome, '<p>Este pedido precisa de documentos ou tem cobrança, por isso é feito no atendimento.</p><p>Ligue <b>0800 400 1030</b> ou procure a loja de atendimento.</p>');
+        const k = document.querySelector('#dialog-slot .kicker'); if (k) k.textContent = 'ATENDIMENTO';
+        return;
+      }
+      return velhoServico.apply(this, arguments);
+    };
+  }
   window.editalPedidoNovo = function () { ps.ok = null; ps.sel = ''; ps.obs = ''; ps.erro = ''; telaPedido(); };
   window.editalPedidoEnviar = async function () {
     if (ps.busy) return;
@@ -225,7 +256,6 @@
       ['editalAutenticar()', 'check', 'Autenticar documento', 'Confira um documento pelo código'],
       ['editalTopicos()', 'info', 'Dúvidas frequentes', 'Tópicos de ajuda']
     ];
-    if (logadoAgora) itens.push(['editalPedido()', 'wrench', 'Pedir um serviço', 'Entra direto no VerSan, com protocolo']);
     if (logadoAgora) itens.push(['editalServicosDia()', 'clock', 'Serviços do dia', 'O que será feito hoje no imóvel']);
     return '<section class="ed-servicos container"><div class="kicker">DOCUMENTOS E AJUDA</div><div class="ed-tiles">' +
       itens.map(([acao, ic, t, s]) => '<button type="button" class="tile" onclick="' + acao + '"><span class="iconbox">' + ico(ic, 'lg') + '</span><strong>' + e(t) + '</strong><small>' + e(s) + '</small></button>').join('') + '</div></section>';

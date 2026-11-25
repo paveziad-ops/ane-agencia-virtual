@@ -139,3 +139,7 @@ body.modo-totem .bottom-nav { display: none; }
 .ed-dec-msg{font-size:12px;color:#8a4b14;background:#fff5ea;border:1px solid #f4dcc0;border-radius:10px;padding:9px 12px}
 .ed-dec-ok{display:flex;flex-wrap:wrap;gap:10px;align-items:center;justify-content:space-between;font-size:12px;color:#1f5b2c;background:#eef9f0;border:1px solid #cfe9d5;border-radius:10px;padding:9px 12px}
 .ed-dec-acoes{display:flex;gap:8px}
+/* 25/11/2026 · item 227: pedido de serviço no tamanho dos cartões, sem campos gigantes */
+.ed-compacto{max-width:640px}
+.ed-compacto .select,.ed-compacto .input{min-height:40px;font-size:14px}
+.ed-compacto .ed-vazio{font-size:13px}
