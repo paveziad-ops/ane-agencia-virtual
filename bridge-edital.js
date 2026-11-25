@@ -278,13 +278,8 @@
     if (dc.ano !== 'hoje' && anos.indexOf(dc.ano) < 0) dc.ano = 'hoje';
     let res = '';
     if (dc.erro) res = '<div class="ed-dec-msg">' + e(dc.erro) + '</div>';
-    if (dc.ok && dc.ok.certidao) {
-      const c = dc.ok.certidao;
-      res = '<div class="ed-dec-ok"><span><b>Declaração emitida: ' + e(String(c.tipo || '').toLowerCase()) + '.</b> Código ' + e(c.codigoAutenticacao || '') +
-        (c.protocolo ? ' · Registro nº ' + e(c.protocolo) : '') + '</span>' +
-        '<span class="ed-dec-acoes"><button type="button" class="btn primary tiny" onclick="editalDecVer()">Ver e imprimir</button></span></div>';
-    } else if (dc.ok) {
-      res = '<div class="ed-dec-ok"><span><b>Declaração de ' + e(String(dc.ok.ano || dc.ano)) + ' emitida.</b>' + (dc.ok.protocolo ? ' Registro nº ' + e(dc.ok.protocolo) + '.' : '') + '</span>' +
+    if (dc.ok) {
+      res = '<div class="ed-dec-ok"><span><b>' + (dc.ok.hoje ? 'Declaração até hoje emitida.' : 'Declaração de ' + e(String(dc.ok.ano || dc.ano)) + ' emitida.') + '</b>' + (dc.ok.protocolo ? ' Registro nº ' + e(dc.ok.protocolo) + '.' : '') + '</span>' +
         '<span class="ed-dec-acoes"><a class="btn primary tiny" href="' + dc.ok.url + '" download="' + e(dc.ok.nome) + '">Baixar PDF</a><a class="btn outline tiny" href="' + dc.ok.url + '" target="_blank" rel="noopener">Abrir</a></span></div>';
     }
     return '<div class="document-card ed-dec-card"><div class="row"><span class="iconbox">' + ico('file') + '</span><div><b>Declaração de quitação de débitos (mensal / anual)</b>' +
@@ -295,7 +290,6 @@
       '<button type="button" class="btn primary tiny" onclick="editalDecEmitir()"' + (dc.busy ? ' disabled' : '') + '>' + (dc.busy ? 'Emitindo…' : 'Emitir') + '</button></div>' +
       (res ? '<div class="ed-dec-res">' + res + '</div>' : '') + '</div>';
   }
-  window.editalDecVer = function () { if (dc.ok && dc.ok.certidao && typeof window.editalCertidaoMostrar === 'function') window.editalCertidaoMostrar(dc.ok.certidao); };
   if (typeof documentsPage === 'function') {
     const velhoDocs = documentsPage;
     documentsPage = function () {
@@ -310,14 +304,15 @@
   window.editalDecEmitir = async function () {
     if (dc.busy) return; dc.busy = true; dc.erro = ''; dc.ok = null; redesenharDec();
     try {
-      if (dc.ano === 'hoje') { const c = await apiCliente('certidao'); dc.ok = { certidao: c }; return; }
-      const d = await apiCliente('declaracao', { ano: dc.ano });
+      // 25/11/2026 · documento único: "até hoje" é a mesma declaração do VerSan, do ano corrente (lista as contas e os débitos)
+      const anoPedido = dc.ano === 'hoje' ? new Date().getFullYear() : dc.ano;
+      const d = await apiCliente('declaracao', { ano: anoPedido });
       const bin = atob(String(d.pdfBase64 || '')); const bytes = new Uint8Array(bin.length);
       for (let i = 0; i < bin.length; i++) bytes[i] = bin.charCodeAt(i);
       if (bytes.length < 80) throw new Error('O VerSan não retornou o PDF.');
       if (dc.ok && dc.ok.url) URL.revokeObjectURL(dc.ok.url);
-      dc.ok = { url: URL.createObjectURL(new Blob([bytes], { type: 'application/pdf' })), nome: d.nomeArquivo || 'declaracao.pdf', protocolo: d.protocolo, aviso: d.aviso, ano: dc.ano };
-    } catch (err) { dc.erro = mensagemDec(err.message, dc.ano); }
+      dc.ok = { url: URL.createObjectURL(new Blob([bytes], { type: 'application/pdf' })), nome: d.nomeArquivo || 'declaracao.pdf', protocolo: d.protocolo, aviso: d.aviso, ano: anoPedido, hoje: dc.ano === 'hoje' };
+    } catch (err) { dc.erro = mensagemDec(err.message, dc.ano === 'hoje' ? new Date().getFullYear() : dc.ano); }
     finally { dc.busy = false; redesenharDec(); }
   };
 
