@@ -139,3 +139,7 @@ body.modo-totem .bottom-nav { display: none; }
 .ed-dec-msg{font-size:12px;color:#8a4b14;background:#fff5ea;border:1px solid #f4dcc0;border-radius:10px;padding:9px 12px}
 .ed-dec-ok{display:flex;flex-wrap:wrap;gap:10px;align-items:center;justify-content:space-between;font-size:12px;color:#1f5b2c;background:#eef9f0;border:1px solid #cfe9d5;border-radius:10px;padding:9px 12px}
 .ed-dec-acoes{display:flex;gap:8px}
+.docs-year-print{margin-top:12px;display:flex;justify-content:flex-end}
+/* 25/11/2026 · item 225: ano do relatório de pagamentos no mesmo tamanho do cartão da declaração */
+.docs-year-panel .docs-year-controls{display:flex;gap:8px;align-items:flex-end;flex-wrap:wrap}
+.docs-year-panel #docs-year{width:auto;min-width:110px;min-height:37px;padding:6px 10px;font-size:13px}

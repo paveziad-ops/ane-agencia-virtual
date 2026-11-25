@@ -296,7 +296,10 @@
       let h = velhoDocs();
       if (typeof state === 'undefined' || !state.logged) return h;
       h = h.replace(/<div class="document-card"><div class="row"><span class="iconbox">[\s\S]*?<b>Declaração Anual de Quitação<\/b>[\s\S]*?<\/button><\/div>/, cartaoDeclaracao());
-      h = h.replace(/<div class="document-card"><div class="row"><span class="iconbox">[\s\S]*?<b>Comprovante de Adimplência Geral<\/b>[\s\S]*?<\/button><\/div>/, '');
+      h = h.replace(/<div class="document-card"><div class="row"><span class="iconbox">[\s\S]*?<b>Comprovante de Adimplência Geral<\/b>[\s\S]*?<\/button><\/div>/,
+        '<div class="document-card"><div class="row"><span class="iconbox">' + ico('receipt') + '</span><div><b>Relatório de pagamentos</b>' +
+        '<p>Contas pagas no ano, com a data, o valor e a forma de pagamento (inclusive Pix).</p></div></div>' +
+        '<button type="button" class="btn outline tiny" onclick="showYear()">Consultar</button></div>');
       h = h.replace('Consulte registros reais do VerSan. A emissão das declarações oficiais ainda depende de integração.', 'Documentos oficiais do VerSan para o imóvel selecionado.');
       return h;
     };

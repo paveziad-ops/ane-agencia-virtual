@@ -221,23 +221,32 @@
       out='<p class="docs-error" role="alert">'+esc(annual.error)+'</p>';
     }else if(annual.result){
       const invoices=annual.result.faturas;
+      // 25/11/2026 · item 225: relatório de pagamentos do ano, com a forma de cada pagamento e o total por Pix
+      const PIX=window.AV_FORMAS_PIX||[];   // códigos de forma de arrecadação do Pix, confirmados com um pagamento real
+      const forma=x=>{
+        if(x.formaArrecadacao!=null&&PIX.indexOf(Number(x.formaArrecadacao))>=0)return 'Pix';
+        if(/MANUAL/i.test(x.servicoArrecadacao||''))return 'Baixa no atendimento';
+        return x.arrecadador?('Banco · '+x.arrecadador):'Não identificado';
+      };
       const amounts=invoices.map(x=>Number(x.valor)).filter(Number.isFinite);
+      const pix=invoices.filter(x=>forma(x)==='Pix').map(x=>Number(x.valor)).filter(Number.isFinite);
       const count=invoices.length;
-      out='<div class="docs-year-summary"><b>'+count+' registro(s) de faturas pagas</b>'+
-        '<span>Valores retornados: '+(amounts.length?ptMoney(amounts.reduce((a,b)=>a+b,0)):'não informados')+'</span></div>';
+      out='<div class="docs-year-summary"><b>'+count+' pagamento(s) em '+annual.year+'</b>'+
+        '<span>Total pago: '+(amounts.length?ptMoney(amounts.reduce((a,b)=>a+b,0)):'não informado')+
+        ' · Por Pix: '+ptMoney(pix.reduce((a,b)=>a+b,0))+'</span></div>';
       if(count){
-        out+='<div class="docs-year-rows" aria-label="Faturas pagas retornadas pelo VerSan">'+
-          invoices.slice(0,25).map(x=>
+        out+='<div class="docs-year-rows" aria-label="Pagamentos do ano">'+
+          invoices.slice(0,60).map(x=>
             '<div class="docs-year-row"><span>Fatura '+esc(String(x.idFatura||'—'))+
             '<small>Venc. '+esc(String(x.dataVencimento||'—'))+
-            (x.dataPagamento?' · Pago em '+esc(String(x.dataPagamento)):'')+'</small></span>'+
+            (x.dataPagamento?' · Pago em '+esc(String(x.dataPagamento)):'')+' · '+esc(forma(x))+'</small></span>'+
             '<b>'+esc(Number.isFinite(Number(x.valor))?ptMoney(Number(x.valor)):'Valor não informado')+'</b></div>'
           ).join('')+'</div>'+
-          (count>25?'<p class="docs-year-note">Mostrando as primeiras 25 faturas desta consulta.</p>':'');
+          '<div class="docs-year-print"><button class="btn outline tiny" type="button" onclick="window.print()">Imprimir ou salvar em PDF</button></div>';
       }else{
-        out+='<p class="docs-year-note">Nenhuma fatura paga retornada para o ano selecionado.</p>';
+        out+='<p class="docs-year-note">Nenhum pagamento registrado no ano selecionado.</p>';
       }
-      out+='<p class="docs-year-note">Esta consulta reúne registros de faturas pagas. Ela não comprova quitação integral do exercício e não é a declaração oficial.</p>';
+      out+='<p class="docs-year-note">Pagamentos já baixados no VerSan. Um pagamento feito hoje pode levar alguns dias para aparecer, até o banco enviar o retorno.</p>';
     }else{
       out='<p class="docs-year-note">Selecione um exercício para consultar os pagamentos registrados no VerSan.</p>';
     }
