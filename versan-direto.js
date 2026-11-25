@@ -522,7 +522,9 @@
       // 22/11/2026 · itens 228 (certidão de débitos) e 233 (serviços do dia) do imóvel selecionado
       case 'certidao': {
         const i = imovelAtual(s);
-        const d = await repasse('getCertidaoDebitosAgencia', { idLigacao: Number(i.l || i.c), origem: 'web' });
+        // 25/11/2026 · item 224: na área logada a declaração de quitação "até hoje" abre a OS de registro
+        const d = await repasse('getCertidaoDebitosAgencia', { idLigacao: Number(i.l || i.c), origem: 'web', registrar: true,
+          solicitante: { nome: s.n || 'Agência Virtual', email: s.em || '', telefone: '' } });
         if (!d || Number(d.codigo) !== 200) return json(422, { mensagem: (d && d.mensagem) || 'Não foi possível emitir a certidão agora.' });
         return json(200, d);
       }

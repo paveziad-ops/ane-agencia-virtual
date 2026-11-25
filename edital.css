@@ -130,3 +130,12 @@ body.modo-totem .bottom-nav { display: none; }
 .ed-dc-de-novo{background:none;border:0;padding:0;color:var(--blue);font-weight:800;font-size:11px;cursor:pointer;text-decoration:underline}
 .side .user-brief .ed-dc-de-novo{display:inline;width:auto;margin:0;padding:0;background:none;font-size:11px;color:var(--blue)}
 .side:has(.ed-dc-todos[open]){position:static}
+
+/* 25/11/2026 · item 224: declaração anual dentro de Documentos, no tamanho dos outros cartões */
+.ed-dec-card{flex-wrap:wrap}
+.ed-dec-form{display:flex;gap:8px;align-items:center}
+.ed-dec-form .ed-dec-ano{width:auto;min-width:92px;min-height:37px;padding:6px 10px;font-size:13px}
+.ed-dec-res{flex-basis:100%}
+.ed-dec-msg{font-size:12px;color:#8a4b14;background:#fff5ea;border:1px solid #f4dcc0;border-radius:10px;padding:9px 12px}
+.ed-dec-ok{display:flex;flex-wrap:wrap;gap:10px;align-items:center;justify-content:space-between;font-size:12px;color:#1f5b2c;background:#eef9f0;border:1px solid #cfe9d5;border-radius:10px;padding:9px 12px}
+.ed-dec-acoes{display:flex;gap:8px}

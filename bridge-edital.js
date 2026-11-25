@@ -241,7 +241,7 @@
 
   /* ------------------------------ declaração anual (224) ------------------------------ */
 
-  const dc = { ano: new Date().getFullYear() - 1, busy: false, erro: '', ok: null };
+  const dc = { ano: 'hoje', busy: false, erro: '', ok: null };
   function telaDeclaracao() {
     const anos = []; for (let a = new Date().getFullYear(); a >= 2022; a--) anos.push(a);
     const imovel = (typeof state !== 'undefined' && state.current) ? String(state.current) : '';
@@ -256,20 +256,69 @@
   }
   function declaracao() {
     if (typeof state !== 'undefined' && !state.logged) { if (typeof startLogin === 'function') startLogin(); return; }
-    st.tela = 'declaracao'; dc.erro = ''; telaDeclaracao();
+    dc.erro = '';
+    if (typeof change === 'function') { fechar(); change('documentos'); return; }
+    st.tela = 'declaracao'; telaDeclaracao();
   }
-  window.editalDecAno = function (v) { dc.ano = Number(v) || dc.ano; dc.ok = null; dc.erro = ''; telaDeclaracao(); };
+  window.editalDecAno = function (v) { dc.ano = v === 'hoje' ? 'hoje' : (Number(v) || dc.ano); dc.ok = null; dc.erro = ''; redesenharDec(); };
+  /* 25/11/2026 · a declaração fica dentro de Documentos (quadro compacto), sem painel por cima */
+  function redesenharDec() {
+    if (typeof route === 'function' && route() === 'documentos' && typeof render === 'function') render();
+    else if (st.tela === 'declaracao') telaDeclaracao();
+  }
+  function mensagemDec(m, ano) {
+    const t = String(m || '');
+    if (/data do cadastro da liga/i.test(t)) return 'Não há declaração de ' + ano + ' para este imóvel: o cadastro dele começou depois desse ano.';
+    if (/n[ãa]o existe fatura gerada/i.test(t)) return 'Não há contas deste imóvel em ' + ano + ', por isso não há declaração desse ano.';
+    return t || 'Não foi possível emitir a declaração agora. Tente mais tarde.';
+  }
+  function cartaoDeclaracao() {
+    const atual = new Date().getFullYear(), anos = [];
+    for (let a = atual - 1; a >= 2022; a--) anos.push(a);
+    if (dc.ano !== 'hoje' && anos.indexOf(dc.ano) < 0) dc.ano = 'hoje';
+    let res = '';
+    if (dc.erro) res = '<div class="ed-dec-msg">' + e(dc.erro) + '</div>';
+    if (dc.ok && dc.ok.certidao) {
+      const c = dc.ok.certidao;
+      res = '<div class="ed-dec-ok"><span><b>Declaração emitida: ' + e(String(c.tipo || '').toLowerCase()) + '.</b> Código ' + e(c.codigoAutenticacao || '') +
+        (c.protocolo ? ' · Registro nº ' + e(c.protocolo) : '') + '</span>' +
+        '<span class="ed-dec-acoes"><button type="button" class="btn primary tiny" onclick="editalDecVer()">Ver e imprimir</button></span></div>';
+    } else if (dc.ok) {
+      res = '<div class="ed-dec-ok"><span><b>Declaração de ' + e(String(dc.ok.ano || dc.ano)) + ' emitida.</b>' + (dc.ok.protocolo ? ' Registro nº ' + e(dc.ok.protocolo) + '.' : '') + '</span>' +
+        '<span class="ed-dec-acoes"><a class="btn primary tiny" href="' + dc.ok.url + '" download="' + e(dc.ok.nome) + '">Baixar PDF</a><a class="btn outline tiny" href="' + dc.ok.url + '" target="_blank" rel="noopener">Abrir</a></span></div>';
+    }
+    return '<div class="document-card ed-dec-card"><div class="row"><span class="iconbox">' + ico('file') + '</span><div><b>Declaração de quitação de débitos (mensal / anual)</b>' +
+      '<p>Até hoje, ou de um ano já encerrado. Documento oficial, registrado no seu atendimento.</p></div></div>' +
+      '<div class="ed-dec-form"><select class="select ed-dec-ano" aria-label="Período da declaração" onchange="editalDecAno(this.value)"' + (dc.busy ? ' disabled' : '') + '>' +
+      '<option value="hoje"' + (dc.ano === 'hoje' ? ' selected' : '') + '>Até hoje</option>' +
+      anos.map(a => '<option value="' + a + '"' + (a === dc.ano ? ' selected' : '') + '>Ano de ' + a + '</option>').join('') + '</select>' +
+      '<button type="button" class="btn primary tiny" onclick="editalDecEmitir()"' + (dc.busy ? ' disabled' : '') + '>' + (dc.busy ? 'Emitindo…' : 'Emitir') + '</button></div>' +
+      (res ? '<div class="ed-dec-res">' + res + '</div>' : '') + '</div>';
+  }
+  window.editalDecVer = function () { if (dc.ok && dc.ok.certidao && typeof window.editalCertidaoMostrar === 'function') window.editalCertidaoMostrar(dc.ok.certidao); };
+  if (typeof documentsPage === 'function') {
+    const velhoDocs = documentsPage;
+    documentsPage = function () {
+      let h = velhoDocs();
+      if (typeof state === 'undefined' || !state.logged) return h;
+      h = h.replace(/<div class="document-card"><div class="row"><span class="iconbox">[\s\S]*?<b>Declaração Anual de Quitação<\/b>[\s\S]*?<\/button><\/div>/, cartaoDeclaracao());
+      h = h.replace(/<div class="document-card"><div class="row"><span class="iconbox">[\s\S]*?<b>Comprovante de Adimplência Geral<\/b>[\s\S]*?<\/button><\/div>/, '');
+      h = h.replace('Consulte registros reais do VerSan. A emissão das declarações oficiais ainda depende de integração.', 'Documentos oficiais do VerSan para o imóvel selecionado.');
+      return h;
+    };
+  }
   window.editalDecEmitir = async function () {
-    if (dc.busy) return; dc.busy = true; dc.erro = ''; dc.ok = null; telaDeclaracao();
+    if (dc.busy) return; dc.busy = true; dc.erro = ''; dc.ok = null; redesenharDec();
     try {
+      if (dc.ano === 'hoje') { const c = await apiCliente('certidao'); dc.ok = { certidao: c }; return; }
       const d = await apiCliente('declaracao', { ano: dc.ano });
       const bin = atob(String(d.pdfBase64 || '')); const bytes = new Uint8Array(bin.length);
       for (let i = 0; i < bin.length; i++) bytes[i] = bin.charCodeAt(i);
       if (bytes.length < 80) throw new Error('O VerSan não retornou o PDF.');
       if (dc.ok && dc.ok.url) URL.revokeObjectURL(dc.ok.url);
-      dc.ok = { url: URL.createObjectURL(new Blob([bytes], { type: 'application/pdf' })), nome: d.nomeArquivo || 'declaracao.pdf', protocolo: d.protocolo, aviso: d.aviso };
-    } catch (err) { dc.erro = err.message || 'Não foi possível emitir a declaração.'; }
-    finally { dc.busy = false; if (st.tela === 'declaracao') telaDeclaracao(); }
+      dc.ok = { url: URL.createObjectURL(new Blob([bytes], { type: 'application/pdf' })), nome: d.nomeArquivo || 'declaracao.pdf', protocolo: d.protocolo, aviso: d.aviso, ano: dc.ano };
+    } catch (err) { dc.erro = mensagemDec(err.message, dc.ano); }
+    finally { dc.busy = false; redesenharDec(); }
   };
 
   /* ------------------------------ simulação de parcelamento (231) ------------------------------ */
@@ -469,7 +518,6 @@
       ['editalSimulacao()', 'bars', 'Simular conta de água', 'Estimativa pelas tarifas em vigor']
     ];
     if (logado) {
-      itens.push(['editalDeclaracao()', 'file', 'Declaração anual de quitação', 'Emitir o documento oficial']);
       itens.push(['editalParcelamento()', 'receipt', 'Simular parcelamento', 'Parcelas para os débitos do imóvel']);
     }
     return '<section class="ed-servicos container"><div class="kicker">CONSULTAS E SIMULAÇÕES</div><div class="ed-tiles">' +

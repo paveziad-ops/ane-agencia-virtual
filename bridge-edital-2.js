@@ -75,6 +75,8 @@
     painel('DOCUMENTOS', 'Certidão de débitos', html);
   }
   window.editalCertidao = function () { st.tela = 'certidao'; cd.d = null; cd.erro = ''; telaCertidao(); };
+  /* 25/11/2026 · item 224: a declaração "até hoje" (emitida em Documentos) abre aqui para ver e imprimir */
+  window.editalCertidaoMostrar = function (d) { st.tela = 'certidao'; cd.d = d; cd.erro = ''; telaCertidao(); };
   window.editalCertidaoNova = function () { cd.d = null; cd.erro = ''; telaCertidao(); };
   window.editalCertidaoEmitir = async function () {
     if (cd.busy) return;
