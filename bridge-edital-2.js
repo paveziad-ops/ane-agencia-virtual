@@ -234,15 +234,7 @@
   if (typeof dashboardPage === 'function') { const v = dashboardPage; dashboardPage = function () { return antesDoRodape(v(), bloco(true)); }; }
   if (typeof documentsPage === 'function') { const v = documentsPage; documentsPage = function () { return antesDoRodape(v(), bloco(true)); }; }
 
-  // Totem: certidão (235) e tópicos (236) na grade inicial, junto das opções que já existem
-  function noTotem() {
-    const g = document.querySelector('#ed-totem .ed-totem-grade');
-    if (!g || g.querySelector('[data-ed2]')) return;
-    g.insertAdjacentHTML('beforeend',
-      '<button type="button" data-ed2="1" onclick="editalCertidao()">' + ico('file', 'lg') + '<b>Certidão de débitos</b><small>Pela matrícula (CDC)</small></button>' +
-      '<button type="button" data-ed2="1" onclick="editalTopicos()">' + ico('info', 'lg') + '<b>Dúvidas frequentes</b><small>Tópicos de ajuda</small></button>');
-  }
-  try { new MutationObserver(noTotem).observe(document.body, { childList: true, subtree: true }); noTotem(); } catch (err) { /* sem totem */ }
+  // Totem: certidão (235) e tópicos (236) já estão na grade do totem (bridge-edital.js, 25/11/2026).
 
   try { if (typeof render === 'function' && typeof route === 'function' && ['inicio', 'painel', 'servicos', 'documentos'].includes(route())) render(); } catch (err) { /* segue */ }
 })();

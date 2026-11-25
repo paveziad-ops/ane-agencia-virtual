@@ -56,7 +56,7 @@ body.modo-totem #av-os-overlay, body.modo-totem #av-os-intro-overlay { display: 
 .ed-totem-hora { font-size: 18px; color: #d1e4f5; }
 .ed-totem h1 { font-size: clamp(42px, 5vw, 66px); margin: 7vh 0 8px; }
 .ed-totem > p { font-size: 22px; color: #d8e9f5; margin: 0 0 34px; }
-.ed-totem-grade { display: grid; grid-template-columns: repeat(3, 1fr); gap: 24px; }
+.ed-totem-grade { display: grid; grid-template-columns: repeat(2, 1fr); gap: 24px; }
 .ed-totem-grade button { display: flex; flex-direction: column; align-items: flex-start; gap: 14px; text-align: left; background: white; color: var(--text); border-radius: 24px; padding: 34px 30px; min-height: 240px; box-shadow: 0 24px 50px #081b354b; }
 .ed-totem-grade button .ico { width: 54px; height: 54px; color: var(--blue); }
 .ed-totem-grade button b { font-size: 28px; letter-spacing: -.03em; }
@@ -103,3 +103,14 @@ body.modo-totem .ed-tabela { font-size: 16px; }
   .ed-painel { position: static; overflow: visible; }
   .ed-doc { border: 0; }
 }
+
+/* 25/11/2026 · botão Totem no topo, Voltar dentro do totem e volta ao totem fora da grade */
+.ed-btn-totem { margin-right: 8px; }
+body.modo-totem .ed-btn-totem { display: none; }
+.ed-totem-direita { display: flex; align-items: center; gap: 18px; }
+.ed-totem-sair { display: inline-flex; align-items: center; gap: 8px; min-height: 56px; padding: 0 26px; border-radius: 16px; border: 2px solid #ffffffb3; background: #ffffff1f; color: white; font: inherit; font-size: 20px; font-weight: 700; cursor: pointer; }
+.ed-totem-sair:active { transform: scale(.98); }
+.ed-totem-voltar { display: none; position: fixed; left: 20px; bottom: 20px; z-index: 995; align-items: center; gap: 8px; min-height: 60px; padding: 0 28px; border-radius: 18px; border: 0; background: #12365b; color: white; font: inherit; font-size: 20px; font-weight: 700; box-shadow: 0 16px 34px #081b3566; cursor: pointer; }
+body.modo-totem.ed-totem-fora .ed-totem-voltar { display: inline-flex; }
+body.modo-totem .bottom-nav { display: none; }
+.ed-seta-volta { display: inline-flex; transform: rotate(180deg); }

@@ -487,36 +487,91 @@
   window.editalDeclaracao = declaracao;
 
   /* ------------------------------ modo totem (234 a 237) ------------------------------ */
-  // Abra a agência com ?totem=1. Tela cheia, botões grandes, volta ao início após 60 s sem uso.
+  // 25/11/2026 · Botão "Totem" no topo da agência (ou ?totem=1): tela cheia só com os 4 itens do edital
+  // (234 débitos, 235 certidão, 236 tópicos, 237 qualidade da água), botão Voltar e retorno ao início após 60 s sem uso.
 
   function totemInicio() {
     let t = document.getElementById('ed-totem');
     if (!t) { t = document.createElement('div'); t.id = 'ed-totem'; document.body.appendChild(t); }
-    t.innerHTML = '<div class="ed-totem"><div class="ed-totem-topo">' + (typeof logo === 'function' ? logo(true) : '') + '<div class="ed-totem-hora" id="ed-totem-hora"></div></div>' +
+    t.innerHTML = '<div class="ed-totem"><div class="ed-totem-topo">' + (typeof logo === 'function' ? logo(true) : '') +
+      '<div class="ed-totem-direita"><div class="ed-totem-hora" id="ed-totem-hora"></div>' +
+      '<button type="button" class="ed-totem-sair" onclick="editalSairTotem()">' + '<span class="ed-seta-volta">' + ico('arrow', 'sm') + '</span>' + ' Voltar</button></div></div>' +
       '<h1>Como podemos ajudar?</h1><p>Toque em uma opção.</p><div class="ed-totem-grade">' +
       '<button type="button" onclick="editalTotemDebitos()">' + ico('receipt', 'lg') + '<b>Consultar débitos</b><small>Pelo número da matrícula (CDC)</small></button>' +
+      '<button type="button" onclick="editalCertidao()">' + ico('file', 'lg') + '<b>Certidão de débitos</b><small>Pela matrícula (CDC)</small></button>' +
+      '<button type="button" onclick="editalTopicos()">' + ico('info', 'lg') + '<b>Dúvidas frequentes</b><small>Tópicos de ajuda</small></button>' +
       '<button type="button" onclick="editalQualidade()">' + ico('droplet', 'lg') + '<b>Qualidade da água</b><small>Relatório dos últimos 12 meses</small></button>' +
-      '<button type="button" onclick="editalSimulacao()">' + ico('bars', 'lg') + '<b>Simular conta</b><small>Estimativa pelas tarifas em vigor</small></button>' +
       '</div><div class="ed-totem-rodape">Seus dados aparecem protegidos. A tela volta ao início sozinha depois de 1 minuto sem uso.</div></div>';
     t.style.display = '';
+    document.body.classList.remove('ed-totem-fora');
     const h = document.getElementById('ed-totem-hora'); if (h) { const t0 = new Date().toLocaleString('pt-BR', { weekday: 'long', day: '2-digit', month: 'long', hour: '2-digit', minute: '2-digit' }); h.textContent = t0.charAt(0).toUpperCase() + t0.slice(1); }
+  }
+  // Fora da grade (consulta de débitos), um botão fixo leva de volta ao início do totem.
+  function botaoVoltarTotem() {
+    if (document.getElementById('ed-totem-voltar')) return;
+    const b0 = document.createElement('button');
+    b0.type = 'button'; b0.id = 'ed-totem-voltar'; b0.className = 'ed-totem-voltar';
+    b0.innerHTML = '<span class="ed-seta-volta">' + ico('arrow', 'sm') + '</span>' + ' Voltar ao totem';
+    b0.onclick = function () { voltarInicioTotem(); };
+    document.body.appendChild(b0);
   }
   window.editalTotemDebitos = function () {
     const t = document.getElementById('ed-totem'); if (t) t.style.display = 'none';
+    document.body.classList.add('ed-totem-fora');
     if (typeof gotoPublic === 'function') gotoPublic();
   };
+  function voltarInicioTotem() {
+    const n0 = document.getElementById('ed-painel'); if (n0) n0.remove();
+    document.body.classList.remove('ed-aberto');
+    st.tela = null;
+    try { if (typeof change === 'function') change('inicio'); } catch (err) { /* segue */ }
+    totemInicio();
+    window.scrollTo(0, 0);
+  }
   function reiniciarOcioso() {
     clearTimeout(st.ocioso);
-    st.ocioso = setTimeout(() => { location.replace(location.pathname + '?totem=1'); }, 60000);
+    st.ocioso = setTimeout(() => { if (st.totem) voltarInicioTotem(); }, 60000);
   }
-  function iniciarTotem() {
+  const eventosOcioso = ['pointerdown', 'keydown', 'touchstart', 'scroll'];
+  function iniciarTotem(viaBotao) {
+    if (st.totem) return;
     st.totem = true;
+    st.totemViaBotao = !!viaBotao;
     document.body.classList.add('modo-totem');
+    botaoVoltarTotem();
     totemInicio();
-    ['pointerdown', 'keydown', 'touchstart', 'scroll'].forEach(ev => document.addEventListener(ev, reiniciarOcioso, { passive: true }));
+    eventosOcioso.forEach(ev => document.addEventListener(ev, reiniciarOcioso, { passive: true }));
     reiniciarOcioso();
+    if (viaBotao) { try { const r = document.documentElement; if (r.requestFullscreen) r.requestFullscreen().catch(() => {}); } catch (err) { /* sem tela cheia */ } }
   }
-  try { if (new URLSearchParams(location.search).get('totem') === '1') iniciarTotem(); } catch (err) { /* sem modo totem */ }
+  function sairTotem() {
+    clearTimeout(st.ocioso);
+    eventosOcioso.forEach(ev => document.removeEventListener(ev, reiniciarOcioso));
+    st.totem = false;
+    const n0 = document.getElementById('ed-painel'); if (n0) n0.remove();
+    document.body.classList.remove('ed-aberto', 'modo-totem', 'ed-totem-fora');
+    const t = document.getElementById('ed-totem'); if (t) t.remove();
+    try { if (document.fullscreenElement && document.exitFullscreen) document.exitFullscreen().catch(() => {}); } catch (err) { /* segue */ }
+    if (!st.totemViaBotao) {   // aberto pelo endereço ?totem=1: volta para a agência normal
+      try { history.replaceState(null, '', location.pathname + '#inicio'); } catch (err) { /* segue */ }
+    }
+    try { if (typeof change === 'function') change('inicio'); else if (typeof render === 'function') render(); } catch (err) { /* segue */ }
+    window.scrollTo(0, 0);
+  }
+  window.editalTotem = function () { iniciarTotem(true); };
+  window.editalSairTotem = sairTotem;
+
+  // Botão "Totem" no topo, ao lado de Entrar / Minha conta
+  if (typeof header === 'function') {
+    const h0 = header;
+    header = function () {
+      const html = h0();
+      if (st.totem) return html;
+      return html.replace('<div class="header-action">', '<div class="header-action"><button type="button" class="btn outline ed-btn-totem" onclick="editalTotem()" title="Abrir o modo totem (tela cheia)">' + ico('home', 'sm') + ' Totem</button>');
+    };
+  }
+
+  try { if (new URLSearchParams(location.search).get('totem') === '1') iniciarTotem(false); } catch (err) { /* sem modo totem */ }
 
   // A tela inicial já foi desenhada antes deste arquivo carregar: redesenha para mostrar as novas entradas.
   try { if (typeof render === 'function' && typeof route === 'function' && ['inicio', 'painel', 'servicos', 'documentos'].includes(route())) render(); } catch (err) { /* segue */ }
