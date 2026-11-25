@@ -561,13 +561,14 @@
   window.editalTotem = function () { iniciarTotem(true); };
   window.editalSairTotem = sairTotem;
 
-  // Botão "Totem" no topo, ao lado de Entrar / Minha conta
-  if (typeof header === 'function') {
-    const h0 = header;
-    header = function () {
+  // Link "Abrir no modo totem" dentro do card Acesso rápido (antes do login), sem ocupar o topo da marca do cliente
+  if (typeof publicHome === 'function') {
+    const h0 = publicHome;
+    publicHome = function () {
       const html = h0();
-      if (st.totem) return html;
-      return html.replace('<div class="header-action">', '<div class="header-action"><button type="button" class="btn outline ed-btn-totem" onclick="editalTotem()" title="Abrir o modo totem (tela cheia)">' + ico('home', 'sm') + ' Totem</button>');
+      if (st.totem || html.indexOf('ed-link-totem') >= 0) return html;
+      return html.replace('Não precisa fazer login</div>', 'Não precisa fazer login</div>' +
+        '<button type="button" class="ed-link-totem" onclick="editalTotem()" title="Tela cheia para o atendimento no balcão">' + ico('home', 'sm') + ' Abrir no modo totem</button>');
     };
   }
 
