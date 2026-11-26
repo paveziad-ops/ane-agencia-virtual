@@ -79,7 +79,7 @@
     firstAccessStep=1;
     const box=document.getElementById('auth-final-help');
     if(!box)return;
-    box.textContent='Para o primeiro acesso, informe CPF/CNPJ e a senha inicial do VerSan (os quatro últimos dígitos do documento). Depois clique em Entrar. Se já alterou a senha, utilize sua senha atual.';
+    box.textContent='No primeiro acesso, use o CPF ou CNPJ do titular e a senha inicial: os quatro últimos dígitos do documento. Depois clique em Entrar. Se você já trocou a senha, use a senha atual.';
     box.hidden=false;
   };
 
