@@ -1,0 +1,60 @@
+# Publica a Agência Virtual de Andradas (ava.versan.com.br) a cada envio para a main.
+# Usa um papel da AWS por OIDC (sem chave guardada no GitHub). Configuração única: aws/ESTEIRA-THIAGO.md
+# Enquanto as variáveis não existirem, o passo de publicação é pulado e nada acontece.
+name: Publicar Agência (ava.versan.com.br)
+
+on:
+  push:
+    branches: [main]
+    paths-ignore: ['tests/**', '**/*.md', 'api/**', 'aws/**']
+  workflow_dispatch:
+
+permissions:
+  id-token: write
+  contents: read
+
+concurrency:
+  group: publicar-ava
+  cancel-in-progress: false
+
+jobs:
+  publicar:
+    runs-on: ubuntu-latest
+    env:
+      AWS_ROLE_ARN: ${{ vars.AVA_AWS_ROLE_ARN }}
+      AVA_BUCKET: ${{ vars.AVA_BUCKET }}
+      AVA_DISTRIBUTION_ID: ${{ vars.AVA_DISTRIBUTION_ID }}
+      AWS_REGION: ${{ vars.AVA_AWS_REGION || 'us-east-1' }}
+    steps:
+      - name: Conferir configuração
+        id: cfg
+        run: |
+          if [ -z "$AWS_ROLE_ARN" ] || [ -z "$AVA_BUCKET" ] || [ -z "$AVA_DISTRIBUTION_ID" ]; then
+            echo "Esteira ainda não configurada (variáveis AVA_*). Nada publicado."; echo "ok=false" >> "$GITHUB_OUTPUT"
+          else echo "ok=true" >> "$GITHUB_OUTPUT"; fi
+
+      - uses: actions/checkout@v4
+        if: steps.cfg.outputs.ok == 'true'
+
+      - name: Montar o site (sem versan-config.js)
+        if: steps.cfg.outputs.ok == 'true'
+        run: |
+          rm -f versan-config.js
+          bash aws/montar-pacote.sh site
+          test ! -e dist/site/versan-config.js
+
+      - uses: aws-actions/configure-aws-credentials@v4
+        if: steps.cfg.outputs.ok == 'true'
+        with:
+          role-to-assume: ${{ env.AWS_ROLE_ARN }}
+          aws-region: ${{ env.AWS_REGION }}
+
+      - name: Enviar para o S3 (mantém versan-config.js e os arquivos antigos)
+        if: steps.cfg.outputs.ok == 'true'
+        run: |
+          aws s3 sync dist/site "s3://$AVA_BUCKET" --exclude "versan-config.js" --exclude "*.html" --cache-control "public, max-age=300"
+          aws s3 sync dist/site "s3://$AVA_BUCKET" --exclude "*" --include "*.html" --cache-control "no-cache"
+
+      - name: Limpar o cache do CloudFront
+        if: steps.cfg.outputs.ok == 'true'
+        run: aws cloudfront create-invalidation --distribution-id "$AVA_DISTRIBUTION_ID" --paths "/*" --query 'Invalidation.Id' --output text
