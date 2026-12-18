@@ -37,7 +37,12 @@ const PATHS = {
   // 22/11/2026 · itens do edital e item 227 (pedido de serviço), os mesmos do modo direto
   getRepasseAgencia: '/VerSanIntegracaoServiceV2/IntegracaoServices/getRepasseAgencia',
   getDeclaracaoQuitacaoAnualAgencia: '/VerSanIntegracaoServiceV2/IntegracaoServices/getDeclaracaoQuitacaoAnualAgencia',
-  setServico: '/VerSanIntegracaoServiceV2/IntegracaoServices/setServico'
+  setServico: '/VerSanIntegracaoServiceV2/IntegracaoServices/setServico',
+  // 18/12/2026 · ocorrência na rua, sem CDC
+  getServicosOcorrenciaAgencia: '/VerSanIntegracaoServiceV2/IntegracaoServices/getServicosOcorrenciaAgencia',
+  getRuasOcorrenciaAgencia: '/VerSanIntegracaoServiceV2/IntegracaoServices/getRuasOcorrenciaAgencia',
+  setOcorrenciaAgencia: '/VerSanIntegracaoServiceV2/IntegracaoServices/setOcorrenciaAgencia',
+  getAvisosRuaAgencia: '/VerSanIntegracaoServiceV2/IntegracaoServices/getAvisosRuaAgencia'
 };
 
 class VerSanError extends Error {

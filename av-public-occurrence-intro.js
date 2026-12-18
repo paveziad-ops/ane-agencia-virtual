@@ -51,16 +51,16 @@
     outer.className='av-os-overlay av-os-public-intro-overlay';
     outer.innerHTML=
       '<section class="av-os-dialog av-os-intro-dialog" role="dialog" aria-modal="true" aria-labelledby="av-os-intro-title" aria-describedby="av-os-intro-description">'+
-        '<div class="av-os-top"><span class="av-os-eyebrow">ATENDIMENTO À COMUNIDADE <b>PRÉVIA</b></span></div>'+
+        '<div class="av-os-top"><span class="av-os-eyebrow">ATENDIMENTO À COMUNIDADE</span></div>'+
         '<div class="av-os-intro-emblem" aria-hidden="true">⌖</div>'+
         '<h2 id="av-os-intro-title">Encontrou um problema na rua?</h2>'+
-        '<p id="av-os-intro-description" class="av-os-lead">Comunique vazamentos nas redes de água e esgoto ou problemas no pavimento após intervenções da concessionária.</p>'+
+        '<p id="av-os-intro-description" class="av-os-lead">Comunique vazamentos nas redes de água e esgoto ou problemas no calçamento depois de obra da concessionária.</p>'+
         '<p class="av-os-intro-no-cdc">Não é necessário informar CDC.</p>'+
         '<div class="av-os-intro-actions">'+
           '<button type="button" class="av-os-primary av-os-intro-report" data-av-os-intro="report">Comunicar ocorrência</button>'+
           '<button type="button" class="av-os-intro-dismiss" data-av-os-intro="dismiss">Agora não</button>'+
         '</div>'+
-        '<p class="av-os-intro-note">A comunicação de ocorrências ainda não está disponível. Nenhuma ordem de serviço real será aberta nesta versão.</p>'+
+        '<p class="av-os-intro-note">Você recebe um número de protocolo para acompanhar o atendimento.</p>'+
       '</section>';
     document.body.appendChild(outer);
     document.body.classList.add('av-os-locked');

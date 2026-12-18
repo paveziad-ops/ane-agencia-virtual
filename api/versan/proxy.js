@@ -13,7 +13,9 @@ const LIBERADOS = new Set([
   'getAutenticacaoPessoa', 'getFaturaEmDebito', 'getFaturaPaga', 'getHistoricoConsumo',
   'getCodigoBarras', 'getCodigoPixEstatico', 'getSegundaVia', 'getSegundaViaOfuscada',
   'getVerificaEmailExistente', 'setEmailPessoa',
-  'getRepasseAgencia', 'getDeclaracaoQuitacaoAnualAgencia', 'getServicos', 'setServico'
+  'getRepasseAgencia', 'getDeclaracaoQuitacaoAnualAgencia', 'getServicos', 'setServico',
+  // 18/12/2026 · ocorrência na rua, sem CDC
+  'getServicosOcorrenciaAgencia', 'getRuasOcorrenciaAgencia', 'setOcorrenciaAgencia', 'getAvisosRuaAgencia'
 ]);
 
 module.exports = async function (req, res) {
@@ -24,7 +26,7 @@ module.exports = async function (req, res) {
     if (!LIBERADOS.has(metodo)) return H.send(res, 400, { mensagem: 'Método não liberado para a Agência.' });
     const params = body.params && typeof body.params === 'object' && !Array.isArray(body.params) ? body.params : {};
     delete params.dataSource;
-    const max = metodo === 'getAutenticacaoPessoa' ? 30 : metodo === 'setServico' || metodo === 'setEmailPessoa' ? 20 : 400;
+    const max = metodo === 'getAutenticacaoPessoa' ? 30 : metodo === 'setServico' || metodo === 'setEmailPessoa' || metodo === 'setOcorrenciaAgencia' ? 20 : 400;
     if (!H.rateLimit('proxy:' + metodo + ':' + H.clientIp(req), max, 10 * 60 * 1000)) {
       return H.send(res, 429, { mensagem: 'Muitas consultas seguidas. Aguarde alguns minutos.' });
     }

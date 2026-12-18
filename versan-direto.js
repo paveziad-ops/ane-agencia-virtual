@@ -45,7 +45,12 @@
     getDeclaracaoQuitacaoAnualAgencia: INTEGRACAO + '/IntegracaoServices/getDeclaracaoQuitacaoAnualAgencia',
     // 22/11/2026 · item 227: pedido de serviço pela Agência (serviços liberados em Produto › Agência Virtual)
     getServicos: INTEGRACAO + '/IntegracaoServices/getServicos',
-    setServico: INTEGRACAO + '/IntegracaoServices/setServico'
+    setServico: INTEGRACAO + '/IntegracaoServices/setServico',
+    // 18/12/2026 · ocorrência na rua, sem CDC (antes e depois do login)
+    getServicosOcorrenciaAgencia: INTEGRACAO + '/IntegracaoServices/getServicosOcorrenciaAgencia',
+    getRuasOcorrenciaAgencia: INTEGRACAO + '/IntegracaoServices/getRuasOcorrenciaAgencia',
+    setOcorrenciaAgencia: INTEGRACAO + '/IntegracaoServices/setOcorrenciaAgencia',
+    getAvisosRuaAgencia: INTEGRACAO + '/IntegracaoServices/getAvisosRuaAgencia'
   };
   // O VerSan exige o nome JNDI completo (ex.: java:comp/env/jdbc/DSVerSanRestore). Completa se vier só o nome.
   const DATASOURCE = /^java:/i.test(String(CFG.dataSource).trim()) ? String(CFG.dataSource).trim() : 'java:comp/env/jdbc/' + String(CFG.dataSource).trim().replace(/^\/+/, '');
@@ -568,6 +573,13 @@
         if (!d || !(Number(d.codigo) > 0) || Number(d.codigo) === 422) return json(422, { mensagem: (d && d.mensagem) || 'Não foi possível registrar o pedido agora.' });
         return json(200, { protocolo: Number(d.codigo), mensagem: 'Pedido registrado.' });
       }
+      // 18/12/2026 · aviso real da área logada: OS de rede em aberto na rua do imóvel
+      case 'avisosRua': {
+        const i = imovelAtual(s);
+        const d = await call('getAvisosRuaAgencia', { idLigacao: Number(i.l || i.c) });
+        if (!d || Number(d.codigo) !== 200) return json(200, { cdc: s.sel, avisos: [] });
+        return json(200, { cdc: s.sel, rua: d.rua || '', avisos: Array.isArray(d.avisos) ? d.avisos : [] });
+      }
       case 'servicosDia': {
         const i = imovelAtual(s);
         const d = await repasse('getServicosDiaAgencia', { idLigacao: Number(i.l || i.c) });
@@ -607,6 +619,38 @@
         return json(200, { topicos: (d && Array.isArray(d.topicos)) ? d.topicos : [] });
       }
       case 'unidades': return json(200, { unidades: await unidades() });
+      // 18/12/2026 · ocorrência na rua, sem CDC: a regra (serviços de rede, rua da área, OS repetida, limite) fica no VerSan
+      case 'ocorrenciaServicos': {
+        const d = await call('getServicosOcorrenciaAgencia', {});
+        if (!d || Number(d.codigo) !== 200) return json(422, { mensagem: (d && d.mensagem) || 'Não foi possível carregar os tipos de ocorrência.' });
+        return json(200, { servicos: (Array.isArray(d.servicos) ? d.servicos : []).filter(x => x && Number(x.id) > 0 && x.servico) });
+      }
+      case 'ocorrenciaRuas': {
+        const busca = String(b.busca || '').replace(/\s+/g, ' ').trim().slice(0, 80);
+        if (busca.length < 3) return json(200, { ruas: [] });
+        const d = await call('getRuasOcorrenciaAgencia', { busca, idUnidadeOperacional: await idUnidadePadrao() });
+        if (!d || Number(d.codigo) !== 200) return json(422, { mensagem: (d && d.mensagem) || 'Não foi possível procurar a rua agora.' });
+        return json(200, { ruas: Array.isArray(d.ruas) ? d.ruas : [] });
+      }
+      case 'ocorrenciaRegistrar': {
+        const idProduto = Number(b.idProduto), idLogradouro = Number(b.idLogradouro);
+        if (!Number.isSafeInteger(idProduto) || idProduto <= 0) return json(400, { mensagem: 'Escolha o tipo de ocorrência.' });
+        if (!Number.isSafeInteger(idLogradouro) || idLogradouro <= 0) return json(400, { mensagem: 'Escolha a rua na lista.' });
+        const nome = String(b.nome || '').replace(/\s+/g, ' ').trim().slice(0, 100);
+        const telefone = onlyDigits(b.telefone).slice(0, 11);
+        const referencia = String(b.referencia || '').replace(/\s+/g, ' ').trim().slice(0, 120);
+        if (nome.length < 3) return json(400, { mensagem: 'Informe o seu nome.' });
+        if (telefone.length < 10) return json(400, { mensagem: 'Informe um telefone com DDD.' });
+        if (referencia.length < 2) return json(400, { mensagem: 'Informe o número ou uma referência do local.' });
+        const coord = v => (typeof v === 'number' && Number.isFinite(v)) ? String(Math.round(v * 1e6) / 1e6) : '';
+        const d = await call('setOcorrenciaAgencia', {
+          idUnidadeOperacional: await idUnidadePadrao(), idProduto, idLogradouro, referencia, nome, telefone,
+          email: String(b.email || '').trim().slice(0, 100), observacao: String(b.observacao || '').trim().slice(0, 500),
+          latitude: coord(b.latitude), longitude: coord(b.longitude)
+        });
+        if (!d || Number(d.codigo) !== 200) return json(d && Number(d.codigo) === 429 ? 429 : 422, { mensagem: (d && d.mensagem) || 'Não foi possível registrar a ocorrência agora.' });
+        return json(200, { protocolo: Number(d.protocolo), existente: !!d.existente, servico: d.servico || '', mensagem: d.mensagem || '' });
+      }
       case 'decretos': {
         const idUnidadeOperacional = Number(b.idUnidadeOperacional) || await idUnidadePadrao();
         const [decretos, categorias] = await Promise.all([
