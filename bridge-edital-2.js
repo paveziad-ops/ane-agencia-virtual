@@ -178,6 +178,15 @@
   // Só os serviços liberados no VerSan para a Agência (Produto › Configuração do serviço › Agência Virtual). Abre a OS com origem
   // "Agência Virtual" e devolve o protocolo; o andamento aparece em Serviços do dia.
 
+  // Telefone, WhatsApp e e-mail vêm de agencia-contato.js (cada cidade tem o seu).
+  function contatoHtml(comVerbo) {
+    const c = window.AGENCIA_CONTATO || {};
+    const partes = [];
+    if (c.telefone) partes.push((comVerbo ? 'Ligue ' : '') + '<b>' + e(c.telefone) + '</b>');
+    if (c.whatsapp) partes.push('<a href="https://wa.me/' + e(c.whatsapp) + '" target="_blank" rel="noopener"><b>WhatsApp</b></a>');
+    if (c.email) partes.push('<a href="mailto:' + e(c.email) + '"><b>' + e(c.email) + '</b></a>');
+    return partes.length ? partes.join(', ') : 'Procure o atendimento';
+  }
   const ps = { busy: false, erro: '', lista: null, sel: '', obs: '', tel: '', ok: null, filtro: null, titulo: '', locais: false, local: '' };
   // 25/11/2026 · item 227: os cartões de Solicitar serviços abrem o pedido real, só com os serviços daquele assunto
   const visiveis = () => (ps.lista || []).filter(x => !ps.filtro || ps.filtro.test(x.servico));
@@ -205,7 +214,7 @@
         '<div class="ed-acoes"><button type="button" class="btn primary" onclick="editalServicosDia()">Ver serviços do dia</button><button type="button" class="btn outline" onclick="editalPedidoNovo()">Fazer outro pedido</button></div></div>';
     } else if (!ps.lista) html += carregando('Buscando os serviços...');
     else if (!visiveis().length) html += '<div class="ed-vazio">' + (ps.filtro ? 'Este pedido ainda não pode ser feito pela Agência Virtual.' : 'Nenhum serviço liberado para pedido pela Agência Virtual.') +
-      ' Procure o atendimento: <b>0800 400 1030</b> ou a loja.</div>';
+      ' Procure o atendimento: ' + contatoHtml() + ' ou a loja.</div>';
     else {
       const loc = LOCAIS.find(l => l.k === ps.local);
       const escolha = ps.locais
@@ -276,7 +285,7 @@
       if (CARTOES[nome]) { window.editalPedido(CARTOES[nome][0], CARTOES[nome][1], CARTOES[nome][2]); return; }
       if (OUTROS[nome]) { OUTROS[nome](); return; }
       if (BALCAO[nome] && typeof showModal === 'function') {
-        showModal(nome, '<p>' + e(BALCAO[nome]) + '</p><p>Ligue <b>0800 400 1030</b> ou procure a loja de atendimento.</p>');
+        showModal(nome, '<p>' + e(BALCAO[nome]) + '</p><p>' + contatoHtml(true) + ' ou procure a loja de atendimento.</p>');
         const k = document.querySelector('#dialog-slot .kicker'); if (k) k.textContent = 'ATENDIMENTO';
         return;
       }
