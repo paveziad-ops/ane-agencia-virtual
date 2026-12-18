@@ -196,19 +196,28 @@
   const LOCAIS = [
     { k: 'relogio', t: 'No relógio', s: 'No cavalete, junto do hidrômetro', re: /cavalete/i, ex: 'Ex.: água saindo na conexão do relógio desde ontem',
       svg: SVG('<rect x="8" y="10" width="64" height="62" rx="4" fill="#e8edf2" stroke="#9aa9b8" stroke-width="2"/><path d="M8 52h64" stroke="#9aa9b8" stroke-width="2"/><path d="M22 72V40h36v32" fill="none" stroke="#5a6b7c" stroke-width="5" stroke-linecap="round"/><circle cx="40" cy="40" r="11" fill="#fff" stroke="#1f4e79" stroke-width="3"/><path d="M40 40l5-5" stroke="#1f4e79" stroke-width="2.5" stroke-linecap="round"/>' + GOTAS) },
-    { k: 'calcada', t: 'Na calçada', s: 'Entre a rua e o relógio', re: /ramal/i, ex: 'Ex.: água brotando na calçada em frente ao imóvel',
+    { k: 'calcada', t: 'Na calçada', s: 'Entre a rua e o relógio', re: /ramal|liga[cç][aã]o/i, ex: 'Ex.: água brotando na calçada em frente ao imóvel',
       svg: SVG('<rect x="0" y="48" width="120" height="14" fill="#c9d1d9"/><path d="M0 48h120" stroke="#9aa9b8" stroke-width="2"/><rect x="0" y="62" width="120" height="18" fill="#6b7682"/><path d="M14 56h92" stroke="#5a6b7c" stroke-width="4" stroke-dasharray="2 0" opacity=".55"/><ellipse cx="60" cy="50" rx="26" ry="5" fill="#2f8fd6" opacity=".75"/><path d="M60 22c-5 8-8 12-8 16a8 8 0 0 0 16 0c0-4-3-8-8-16z" fill="#2f8fd6"/>') },
     { k: 'rua', t: 'Na rua', s: 'No asfalto ou na sarjeta', re: /rede/i, ex: 'Ex.: água correndo pelo asfalto na esquina',
       svg: SVG('<rect x="0" y="40" width="120" height="40" fill="#5f6a75"/><path d="M8 60h20M48 60h24M92 60h20" stroke="#f2c94c" stroke-width="3"/><path d="M0 40h120" stroke="#9aa9b8" stroke-width="3"/><ellipse cx="66" cy="66" rx="34" ry="7" fill="#2f8fd6" opacity=".8"/><path d="M66 14c-6 9-9 14-9 18a9 9 0 0 0 18 0c0-4-3-9-9-18z" fill="#2f8fd6"/>') }
   ];
-  const locaisDisponiveis = () => LOCAIS.map(l => Object.assign({ srv: visiveis().find(x => l.re.test(x.servico)) }, l)).filter(l => l.srv);
+  // 18/12/2026 · Esgoto entupido também por caixinhas: na calçada é o ramal do imóvel, na rua é a rede.
+  const ESGOTO_TAMPA = '<rect x="38" y="44" width="44" height="10" rx="2" fill="#7a5c3e"/><path d="M44 49h32" stroke="#5a4029" stroke-width="2"/>';
+  const LOCAIS_ESGOTO = [
+    { k: 'esg-calcada', t: 'Na calçada', s: 'No ramal do imóvel, até a rua', re: /ramal/i, ex: 'Ex.: caixa de inspeção transbordando na calçada',
+      svg: SVG('<rect x="0" y="48" width="120" height="14" fill="#c9d1d9"/><path d="M0 48h120" stroke="#9aa9b8" stroke-width="2"/><rect x="0" y="62" width="120" height="18" fill="#6b7682"/>' + ESGOTO_TAMPA + '<ellipse cx="60" cy="47" rx="24" ry="4" fill="#8a6a3f" opacity=".7"/>') },
+    { k: 'esg-rua', t: 'Na rua', s: 'Na rede, no poço de visita', re: /rede/i, ex: 'Ex.: esgoto saindo pela tampa no meio da rua',
+      svg: SVG('<rect x="0" y="40" width="120" height="40" fill="#5f6a75"/><path d="M0 40h120" stroke="#9aa9b8" stroke-width="3"/><circle cx="60" cy="60" r="12" fill="#3f4851" stroke="#2b3238" stroke-width="2"/><ellipse cx="60" cy="66" rx="30" ry="6" fill="#8a6a3f" opacity=".75"/>') }
+  ];
+  const conjuntoLocais = () => ps.locais === 'esgoto' ? LOCAIS_ESGOTO : LOCAIS;
+  const locaisDisponiveis = () => conjuntoLocais().map(l => Object.assign({ srv: visiveis().find(x => l.re.test(x.servico)) }, l)).filter(l => l.srv);
   function caixinhas() {
-    return '<div class="ed-locais" role="radiogroup" aria-label="Onde está o vazamento">' + locaisDisponiveis().map(l =>
+    return '<div class="ed-locais" role="radiogroup" aria-label="' + (ps.locais === 'esgoto' ? 'Onde está o entupimento' : 'Onde está o vazamento') + '">' + locaisDisponiveis().map(l =>
       '<button type="button" role="radio" aria-checked="' + (ps.local === l.k) + '" class="ed-local' + (ps.local === l.k ? ' on' : '') + '" onclick="editalPedidoLocal(\'' + l.k + '\')">' +
       l.svg + '<b>' + e(l.t) + '</b><small>' + e(l.s) + '</small></button>').join('') + '</div>';
   }
   function telaPedido() {
-    let html = '<p class="ed-intro">' + (ps.locais ? 'Toque onde você está vendo a água. ' : 'Escolha o serviço e descreva o pedido. ') + 'O pedido entra direto no VerSan, para o imóvel selecionado (CDC <b>' + e(String((typeof state !== 'undefined' && state.current) || '')) + '</b>), e você recebe o número do protocolo.</p>';
+    let html = '<p class="ed-intro">' + (ps.locais ? (ps.locais === 'esgoto' ? 'Toque onde está o entupimento. ' : 'Toque onde você está vendo a água. ') : 'Escolha o serviço e descreva o pedido. ') + 'O pedido entra direto no VerSan, para o imóvel selecionado (CDC <b>' + e(String((typeof state !== 'undefined' && state.current) || '')) + '</b>), e você recebe o número do protocolo.</p>';
     if (ps.ok) {
       html += '<div class="ed-ok"><b>Pedido registrado. Protocolo nº ' + e(ps.ok) + '.</b><br><span class="mini">Acompanhe em Serviços do dia.</span>' +
         '<div class="ed-acoes"><button type="button" class="btn primary" onclick="editalServicosDia()">Ver serviços do dia</button><button type="button" class="btn outline" onclick="editalPedidoNovo()">Fazer outro pedido</button></div></div>';
@@ -216,7 +225,7 @@
     else if (!visiveis().length) html += '<div class="ed-vazio">' + (ps.filtro ? 'Este pedido ainda não pode ser feito pela Agência Virtual.' : 'Nenhum serviço liberado para pedido pela Agência Virtual.') +
       ' Procure o atendimento: ' + contatoHtml() + ' ou a loja.</div>';
     else {
-      const loc = LOCAIS.find(l => l.k === ps.local);
+      const loc = conjuntoLocais().find(l => l.k === ps.local);
       const escolha = ps.locais
         ? caixinhas() + '<input type="hidden" id="ed-ps-srv" value="' + e(ps.sel) + '">'
         : (visiveis().length === 1
@@ -235,7 +244,7 @@
   }
   window.editalPedido = async function (filtro, titulo, comLocais) {
     if (!logado()) { if (typeof startLogin === 'function') startLogin(); return; }
-    st.tela = 'pedido'; ps.ok = null; ps.erro = ''; ps.filtro = filtro instanceof RegExp ? filtro : null; ps.titulo = titulo || ''; ps.sel = ''; ps.local = ''; ps.locais = !!comLocais; telaPedido();
+    st.tela = 'pedido'; ps.ok = null; ps.erro = ''; ps.filtro = filtro instanceof RegExp ? filtro : null; ps.titulo = titulo || ''; ps.sel = ''; ps.local = ''; ps.locais = comLocais === 'esgoto' ? 'esgoto' : !!comLocais; telaPedido();
     if (!ps.lista) { try { const d = await apiCliente('servicosDisponiveis'); ps.lista = d.servicos || []; } catch (err) { ps.erro = err.message || 'Não foi possível buscar os serviços.'; } }
     if (ps.locais && !locaisDisponiveis().length) ps.locais = false;
     const v = visiveis(); if (!ps.locais && v.length === 1) ps.sel = String(v[0].id);
@@ -251,7 +260,7 @@
   const CARTOES = {
     'Vazamento': [/vazamento/i, 'Vazamento', true],
     'Falta de água': [/falta de [áa]gua/i, 'Falta de água'],
-    'Esgoto entupido': [/esgoto/i, 'Esgoto entupido']
+    'Esgoto entupido': [/esgoto/i, 'Esgoto entupido', 'esgoto']
   };
   const BALCAO = {
     'Religação': 'A religação é feita pelo atendimento, depois de conferido o pagamento.',
@@ -306,7 +315,7 @@
     if (ps.busy) return;
     const g = id => document.getElementById(id);
     ps.sel = g('ed-ps-srv') ? g('ed-ps-srv').value : ps.sel; ps.obs = g('ed-ps-obs') ? g('ed-ps-obs').value.trim() : ps.obs; ps.tel = g('ed-ps-tel') ? g('ed-ps-tel').value.trim() : ps.tel;
-    if (!ps.sel) { ps.erro = ps.locais ? 'Toque onde está o vazamento.' : 'Escolha o serviço.'; telaPedido(); return; }
+    if (!ps.sel) { ps.erro = ps.locais ? (ps.locais === 'esgoto' ? 'Toque onde está o entupimento.' : 'Toque onde está o vazamento.') : 'Escolha o serviço.'; telaPedido(); return; }
     if (ps.obs.length < 5) { ps.erro = 'Descreva o pedido em poucas palavras.'; telaPedido(); return; }
     ps.busy = true; ps.erro = ''; telaPedido();
     try { const d = await apiCliente('solicitarServico', { idProduto: Number(ps.sel), observacao: ps.obs, telefone: ps.tel }); ps.ok = d.protocolo; ps.obs = ''; }

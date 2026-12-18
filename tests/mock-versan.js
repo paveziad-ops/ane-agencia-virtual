@@ -31,7 +31,7 @@ http.createServer((req,res)=>{let b='';req.on('data',c=>b+=c);req.on('end',()=>{
   case 'getSegundaViaOfuscada': return j(res,200,{codigo:0,mensagem:PDF_OF,codigo2:0});
   case 'getVerificaEmailExistente': { calls.push('email:'+body.email+':'+body.idPessoa); return j(res,200, body.email==='existente@exemplo.com'?[{id:77,email:'EXISTENTE@EXEMPLO.COM',idPessoa:99}]:[]); }
   case 'setEmailPessoa': { calls.push('set:'+body.email+':'+body.idPessoa); return body.email==='recusado@exemplo.com'?j(res,200,{codigo:3,mensagem:'E-mail recusado pelo VerSan.'}):j(res,200,{codigo:0,mensagem:'OK'}); }
-  case 'getServicos': return j(res,200,[{id:501,produto:'VAZAMENTO NO CAVALETE',valor:0},{id:502,produto:'VAZAMENTO NO RAMAL',valor:0},{id:503,produto:'VAZAMENTO NA REDE',valor:0},{id:504,produto:'FALTA DE AGUA IMPREVISTA',valor:0},{id:505,produto:'ESGOTO ENTUPIDO NO RAMAL',valor:0}]);
+  case 'getServicos': return j(res,200,[{id:501,produto:'VAZAMENTO NO CAVALETE',valor:0},{id:502,produto:'VAZAMENTO DE LIGACAO',valor:0},{id:503,produto:'VAZAMENTO NA REDE',valor:0},{id:504,produto:'FALTA DE AGUA IMPREVISTA',valor:0},{id:505,produto:'DESOBSTRUCAO RAMAL ESGOTO',valor:0},{id:506,produto:'DESOBSTRUCAO REDE ESGOTO',valor:0}]);
   case 'setServico': { calls.push('os:'+body.idLigacao+':'+body.idProduto+':'+body.origem+':'+(body.observacao||'')); return j(res,200,{codigo:777001,mensagem:'Servico solicitado com sucesso!'}); }
   case 'getRepasseAgencia': { calls.push('repasse:'+body.metodo); if(body.metodo==='getUnidadeSimulacao')return j(res,200,[{id:1,unidade:'SANTA RITA'}]); if(body.metodo==='getServicosDiaAgencia')return j(res,200,[]); return j(res,200,[]); }
   default: return j(res,404,{});
