@@ -13,9 +13,14 @@
  * no navegador. Use um integrador SOMENTE DE LEITURA, criado só para a agência.
  */
 (function () {
-  const CFG = window.VERSAN_DIRETO;
-  if (!CFG || !CFG.login || !CFG.senha || !CFG.dataSource) return;
-  if (!CFG.baseUrl && !(CFG.urlSeguranca && CFG.urlIntegracao)) return;
+  // Dois modos, com as mesmas telas e as mesmas regras:
+  //  - direto: /versan-config.js traz window.VERSAN_DIRETO (S3); o navegador chama o VerSan;
+  //  - repasse: /versan-config.js traz window.VERSAN_PROXY (Vercel); o servidor chama o VerSan com o
+  //    login do integrador guardado nas variáveis dele (nenhuma senha no navegador).
+  const CFG = window.VERSAN_DIRETO || {};
+  const PROXY = typeof window.VERSAN_PROXY === 'string' && /^\/api\//.test(window.VERSAN_PROXY) ? window.VERSAN_PROXY : '';
+  const DIRETO = !!(CFG.login && CFG.senha && CFG.dataSource && (CFG.baseUrl || (CFG.urlSeguranca && CFG.urlIntegracao)));
+  if (!DIRETO && !PROXY) return;
 
   // Endereços: cada serviço pode ter o seu (urlSeguranca / urlIntegracao). Sem eles, vale o baseUrl.
   const semBarra = v => String(v || '').trim().replace(/\/+$/, '');
@@ -87,7 +92,22 @@
     if (!tk.promessa) tk.promessa = novoToken().finally(() => { tk.promessa = null; });
     return tk.promessa;
   }
+  async function callRepasse(metodo, params) {
+    let r;
+    try {
+      r = await fetchOriginal(PROXY, { method: 'POST', headers: { 'Content-Type': 'application/json', Accept: 'application/json' }, credentials: 'same-origin',
+        body: JSON.stringify({ metodo, params: params || {} }), cache: 'no-store', signal: AbortSignal.timeout(TIMEOUT + 5000) });
+    } catch (e) {
+      const timeout = e && (e.name === 'TimeoutError' || e.name === 'AbortError');
+      throw new VerSanError(timeout ? 'O VerSan demorou a responder.' : 'Não foi possível conectar ao VerSan.', 504);
+    }
+    let data = null;
+    try { data = await r.json(); } catch { data = null; }
+    if (r.ok && data && data.ok) return data.dados;
+    throw new VerSanError((data && data.mensagem) || 'O VerSan não concluiu a operação.', r.status === 429 ? 429 : (r.status >= 400 && r.status < 600 ? r.status : 502), data && data.codigo);
+  }
   async function call(metodo, params) {
+    if (!DIRETO) return callRepasse(metodo, params);
     const body = Object.assign({}, params || {}, { dataSource: DATASOURCE });
     try { return await rawPost(PATHS[metodo], body, await token(false)); }
     catch (e) {

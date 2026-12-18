@@ -33,7 +33,11 @@ const PATHS = {
   getSegundaViaOfuscada: '/VerSanIntegracaoServiceV2/RelatorioServices/getSegundaViaOfuscada',
   getServicos: '/VerSanIntegracaoServiceV2/IntegracaoServices/getServicos',
   getVerificaEmailExistente: '/VerSanIntegracaoServiceV2/IntegracaoServices/getVerificaEmailExistente',
-  setEmailPessoa: '/VerSanIntegracaoServiceV2/IntegracaoServices/setEmailPessoa'
+  setEmailPessoa: '/VerSanIntegracaoServiceV2/IntegracaoServices/setEmailPessoa',
+  // 22/11/2026 · itens do edital e item 227 (pedido de serviço), os mesmos do modo direto
+  getRepasseAgencia: '/VerSanIntegracaoServiceV2/IntegracaoServices/getRepasseAgencia',
+  getDeclaracaoQuitacaoAnualAgencia: '/VerSanIntegracaoServiceV2/IntegracaoServices/getDeclaracaoQuitacaoAnualAgencia',
+  setServico: '/VerSanIntegracaoServiceV2/IntegracaoServices/setServico'
 };
 
 class VerSanError extends Error {

@@ -3,6 +3,7 @@ const http=require('http'),fs=require('fs'),path=require('path');
 const ROOT=''+require('path').resolve(__dirname,'..')+'',TYPES={'.html':'text/html; charset=utf-8','.js':'text/javascript','.css':'text/css','.svg':'image/svg+xml','.png':'image/png','.jpg':'image/jpeg'};
 http.createServer(async(req,res)=>{
  const u=new URL(req.url,'http://x');
+ if(u.pathname==='/versan-config.js'&&fs.existsSync(path.join(ROOT,'vercel.json')))u.pathname='/api/config-agencia';
  if(u.pathname.startsWith('/api/')){
   const f=path.join(ROOT,u.pathname+'.js');if(!f.startsWith(ROOT+'/api/')||!fs.existsSync(f)){res.statusCode=404;return res.end('{}')}
   res.status=c=>{res.statusCode=c;return res};res.json=o=>{res.setHeader('Content-Type','application/json');res.end(JSON.stringify(o))};

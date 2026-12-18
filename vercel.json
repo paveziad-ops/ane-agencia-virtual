@@ -1,0 +1,5 @@
+{
+  "rewrites": [
+    { "source": "/versan-config.js", "destination": "/api/config-agencia" }
+  ]
+}
