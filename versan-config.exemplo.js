@@ -13,7 +13,7 @@ window.VERSAN_DIRETO = {
   // servidores (ou caminhos) diferentes. Se ficarem em branco, vale o baseUrl + servico.
   urlSeguranca: '',   // endereço do serviço de Segurança da ANE (…/VerSanSegurancaService)
   urlIntegracao: '',  // endereço do serviço de Integração da ANE (…/VerSanIntegracaoServiceV2)
-  baseUrl: ''          // endereço do VerSan da ANE,
+  baseUrl: '',        // use quando Segurança e Integração estiverem no mesmo endereço
   servico: 'VerSanIntegracaoServiceV2',
   login: '',        // login do integrador da agência
   senha: '',        // senha do integrador da agência
